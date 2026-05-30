@@ -1,0 +1,61 @@
+---
+interface Artwork {
+  title: string;
+  description: string;
+  image: string;
+  year: number;
+  medium: string;
+  dimensions: string;
+}
+
+
+
+export function getStaticPaths() {
+    const artworks: Record<string, Artwork> = {
+    '685464e5-9d0f-4004-b3c7-a8f40c0f5962': {
+        title: 'Artwork Title',
+        description: 'This is a description of the artwork.',
+        image: '/pinsky_logo_black.svg',
+        year: 2024,
+        medium: 'Mixed media on canvas',
+        dimensions: '100 x 100 cm',
+    },
+
+    };
+
+  return Object.keys(artworks).map(id => ({ params: { id } }));
+}
+
+const { id } = Astro.params as { id: string };
+
+const artworks: Record<string, Artwork> = {
+  '685464e5-9d0f-4004-b3c7-a8f40c0f5962': {
+    title: 'Artwork Title',
+    description: 'This is a description of the artwork.',
+    image: '/pinsky_logo_black.svg',
+    year: 2024,
+    medium: 'Mixed media on canvas',
+    dimensions: '100 x 100 cm',
+  },
+  // Add more artworks here
+};
+
+const artwork = id ? artworks[id] : undefined;
+---
+
+{artwork && (
+  <main>
+    <h1>{artwork.title}</h1>
+    <img src={artwork.image} alt={artwork.title} style="max-width: 400px; width: 100%;" />
+    <p><strong>Year:</strong> {artwork.year}</p>
+    <p><strong>Medium:</strong> {artwork.medium}</p>
+    <p><strong>Dimensions:</strong> {artwork.dimensions}</p>
+    <p>{artwork.description}</p>
+  </main>
+)}
+{!artwork && (
+  <main>
+    <h1>Artwork Not Found</h1>
+    <p>No artwork found for the provided ID.</p>
+  </main>
+)} 
