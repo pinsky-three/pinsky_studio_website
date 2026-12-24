@@ -1,0 +1,13 @@
+---
+import Icon from './Icon.astro'
+import {text,type Language} from '../catalog'
+interface Props {lang:Language; href:string}
+const {lang,href}=Astro.props
+const t=text(lang)
+const action=t('Comprar','Buy print')
+const channel=t(' por WhatsApp',' via WhatsApp')
+---
+<a class="action print-order" href={href} target="_blank" rel="noopener noreferrer" aria-label={action+channel}>
+  <Icon name="whatsapp"/>
+  <span>{action}<span class="order-channel">{channel}</span></span>
+</a>

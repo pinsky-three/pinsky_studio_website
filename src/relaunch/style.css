@@ -35,6 +35,9 @@ nav a,.foot-links a,.more,.pair>a{display:inline-flex;align-items:center;min-hei
 .back{margin-right:auto;font-size:1.4em;letter-spacing:-.06em;white-space:nowrap}
 .action{display:inline-flex;align-items:center;gap:12px;background:var(--paper);color:var(--ink);min-height:50px;padding:0 22px;border-radius:2px;font-size:17px;letter-spacing:-.02em}
 .action:hover{text-decoration:none;opacity:.84}
+.print-order{justify-content:center;white-space:nowrap;gap:9px}
+.print-order .glyph{width:22px;height:22px}
+.print-order:focus-visible{outline-offset:-5px;outline-width:2px}
 .glyph{display:inline-block;vertical-align:middle;flex:none;pointer-events:none}
 .more-work a,.print-story .more,.policy>a{display:inline-flex;align-items:center;gap:6px}
 .selection,.artist,.paper{margin:var(--gap) var(--pad)}

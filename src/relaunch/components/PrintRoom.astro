@@ -1,7 +1,8 @@
 ---
 import Icon from './Icon.astro'
+import PrintOrder from './PrintOrder.astro'
 import {home,mail,text,type Language} from '../catalog'
-import {viewerPath,type gridSeries} from '../print/series'
+import {printChat,viewerPath,type gridSeries} from '../print/series'
 import {preview} from '../previews'
 import '../print/viewer.css'
 import '../print/controls.css'
@@ -17,7 +18,8 @@ const prints=await Promise.all(item.images.map(async (image,i)=>{
     'Hola Bregy,\n\nMe interesa comprar la impresión '+label+' de Grid Deformations en papel de algodón. ¿Me cuentas qué tamaños tienes, el precio y cuánto costaría el envío?\n\nMi ciudad y país son ',
     'Hi Bregy,\n\nI’d like to buy print '+label+' from Grid Deformations on cotton paper. What sizes are available, and how much would the print and shipping cost?\n\nMy city and country are '
   )+'…\n\n'+url
-  return {...image,label,url,viewer,srcset:await preview(image.file),proof:'/art/proof-'+(i+1)+'.webp',order:mail(subject)+'&body='+encodeURIComponent(body)}
+  return {...image,label,url,viewer,srcset:await preview(image.file),proof:'/art/proof-'+(i+1)+'.webp',
+    chat:printChat(t,viewer,label),order:mail(subject)+'&body='+encodeURIComponent(body)}
 }))
 const first=prints[(drawing??1)-1]
 const drag=t('Arrastra para girar','Drag to rotate')
@@ -38,6 +40,7 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
           <span aria-live="polite" aria-atomic="true">{drawing??1} / {prints.length}</span>
           <button type="button" aria-label={t('Dibujo siguiente','Next drawing')}><Icon name="next"/></button>
         </div>
+        <PrintOrder lang={lang} href={first.chat}/>
         <button class="proof-expand" hidden aria-label={t('Ampliar visor','Expand viewer')} data-close={t('Cerrar','Close')}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><path d="M4 4l16 16M4 20L20 4"/>
@@ -82,7 +85,7 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
     </div>
     <div class="print-thumbs" data-enter>
       {prints.map(p=>(
-        <a href={'/art/'+p.file} data-proof={p.proof} data-url={p.url} data-viewer={p.viewer} data-order={p.order}
+        <a href={'/art/'+p.file} data-proof={p.proof} data-url={p.url} data-viewer={p.viewer} data-order={p.order} data-chat={p.chat}
            aria-label={p.label} aria-current={p===first?'true':undefined}>
           <img src={'/art/'+p.file} srcset={p.srcset} sizes="(max-width: 800px) 22vw, 120px" alt={p.alt} width="1080" height="1350" />
         </a>
@@ -94,11 +97,12 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
       <a href="#test-print">{t('Prueba en papel','Test print')}</a>
     </div>
     <div class="print-actions">
-      <a class="action" data-buy href={first.order}>{t('Pedir esta impresión','Order this print')} <Icon name="mail"/></a>
+      <PrintOrder lang={lang} href={first.chat}/>
+      <p>{t('Te confirmo el tamaño, el precio y el envío.','I’ll confirm the size, price and shipping.')}</p>
+      <a data-buy href={first.order}>{t('Pedir por correo','Order by email')}</a>
       <button class="print-share" data-copied={t('Enlace copiado','Link copied')} aria-live="polite" hidden>{t('Copiar enlace 3D','Copy 3D link')}</button>
     </div>
     <input class="print-url" name="link" type="url" autocomplete="off" aria-label={t('Enlace a la impresión','Print link')} readonly hidden />
-    <p>{t('Te confirmo el tamaño, el precio y el envío por correo.','I’ll confirm size, price and shipping by email.')}</p>
   </section>
   <article class="print-story">
     <h2 translate="no" data-enter><code>{item.signature}</code></h2>

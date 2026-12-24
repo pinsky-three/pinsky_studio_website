@@ -106,10 +106,23 @@ for (const file of canonicalPages) {
 console.log('Verified',listed.length,'canonical URLs and',descriptions.size,'localized artist and artwork graphs.')
 
 // Print numbers must map to the same art, static proof and inquiry in either language.
+function checkChat(href,lang,destination,label='') {
+  const chat=new URL(href)
+  assert.equal(chat.origin+chat.pathname,'https://wa.me/51957821858')
+  const message=chat.searchParams.get('text')
+  assert.ok(message.includes(lang==='/'?'comprar una impresión':'buy a cotton paper print'))
+  assert.ok(message.includes('Grid Deformations'+(label?' ('+label+')':'')))
+  assert.ok(message.endsWith('\n\n'+origin+destination))
+}
+function chatLinks(html) {
+  return [...html.matchAll(/<a [^>]*href="(https:\/\/wa\.me\/[^"]+)"/g)].map(match=>match[1])
+}
 for (const lang of ['/', '/en/']) {
   const path=lang+'work/grid-deformations/'
   const page=read(path+'index.html')
-  assert.ok(read(lang+'index.html').includes('href="'+path+'"'))
+  const landing=read(lang+'index.html')
+  assert.ok(landing.includes('href="'+path+'"'))
+  checkChat(chatLinks(landing)[0],lang,path)
   assert.ok(page.includes('= grid_deformations(4)') && page.includes('/art/grid-test-print.webp'))
   const choices=[...page.matchAll(/<a [^>]*data-proof="[^"]+"[^>]*>/g)]
   assert.equal(choices.length,4)
@@ -119,7 +132,13 @@ for (const lang of ['/', '/en/']) {
     assert.ok(tag.includes('data-url="'+link+'"'))
     const viewer=lang+'3d/'+n+'/'
     assert.ok(tag.includes('data-viewer="'+origin+viewer+'"'))
+    const chat=tag.match(/data-chat="([^"]+)"/)[1]
+    const label=tag.match(/aria-label="([^"]+)"/)[1]
+    assert.ok(label.startsWith((lang==='/'?'Dibujo ':'Drawing ')+n+' · '))
+    checkChat(chat,lang,viewer,label)
     const story=read(viewer+'index.html')
+    assert.deepEqual(chatLinks(story),[chat,chat])
+    if(n===1)assert.deepEqual(chatLinks(page),[chat,chat])
     assert.ok(story.includes('data-viewer-entry="'+n+'"'))
     assert.ok(story.includes('rel="canonical" href="'+origin+path+'"'))
     assert.ok(story.includes('property="og:url" content="'+origin+viewer+'"'))
@@ -135,7 +154,7 @@ for (const lang of ['/', '/en/']) {
     assert.ok(draft.searchParams.get('body').includes(link))
   })
 }
-console.log('Verified four print choices, links and email drafts in each language.')
+console.log('Verified print links, WhatsApp orders and email drafts for all four drawings in each language.')
 
 // Some system fonts render Unicode navigation arrows as coloured emoji.
 for(const file of canonicalPages){

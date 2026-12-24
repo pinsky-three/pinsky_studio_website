@@ -32,9 +32,17 @@
 .grid-feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--pad);margin:clamp(30px,3vw,66px) 0 var(--gap)}
 .grid-feature .preview{grid-column:2;grid-row:1}
 .grid-feature h3{font-size:clamp(32px,4.35vw,84px);letter-spacing:-.055em}
+.grid-medium{margin-top:8px;font-size:clamp(15px,1.2vw,19px);color:var(--grey)}
 .grid-feature p{max-width:27ch;margin:.8em 0 1.25em;font-size:var(--lead);line-height:1.23;letter-spacing:-.03em}
 .grid-options{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1vw,20px);max-width:min(86%,490px)}
-.grid-feature .more{margin-top:12px}
+.grid-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px clamp(16px,2vw,32px);margin-top:22px}
+@media(max-width:860px){
+  .grid-actions{font-size:15px}
+  .grid-actions .print-order{font-size:15px;padding-inline:14px}
+}
+@media(max-width:355px){
+  .grid-actions a{width:100%;justify-content:center}
+}
 .works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(52px,6vw,105px) var(--pad)}
 .piece h3{font-size:clamp(21px,1.85vw,34px);letter-spacing:-.035em;margin-top:14px;line-height:1.17}
 .piece h3 span{font-size:1rem;font-weight:400;letter-spacing:normal;color:var(--grey)}

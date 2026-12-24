@@ -10,7 +10,8 @@ function mount(room:HTMLElement) {
   const choices=[...room.querySelectorAll<HTMLAnchorElement>('.print-thumbs a')]
   const proof=get('figure'), container=get('.print-view'), modal=get<HTMLDialogElement>('dialog')
   const canvas=get<HTMLCanvasElement>('canvas'), poster=get<HTMLImageElement>('.proof-stage img')
-  const nav=get('.print-nav'), name=get('#print-name'), buy=get<HTMLAnchorElement>('[data-buy]')
+  const nav=get('.print-nav'), name=get('#print-name'), email=get<HTMLAnchorElement>('[data-buy]')
+  const chatLinks=room.querySelectorAll<HTMLAnchorElement>('.print-order')
   const flat=get<HTMLAnchorElement>('.flat-art'), share=get('button.print-share')
   const link=get<HTMLInputElement>('.print-url'), expand=get('button.proof-expand')
   const tools=get('.proof-tools'), caption=get('.proof figcaption')
@@ -67,7 +68,8 @@ function mount(room:HTMLElement) {
     name.textContent=choice.getAttribute('aria-label')
     counter.textContent=(i+1)+' / '+choices.length
     counter.setAttribute('aria-label',name.textContent!)
-    buy.href=choice.dataset.order!
+    email.href=choice.dataset.order!
+    for(const a of chatLinks)a.href=choice.dataset.chat!
     flat.href=choice.href
     poster.src=choice.dataset.proof!
     poster.alt=choice.querySelector('img')!.alt

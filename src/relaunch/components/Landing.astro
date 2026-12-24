@@ -2,6 +2,8 @@
 import Icon from './Icon.astro'
 import {projects,sheets,text,home,github,mail,type Language} from '../catalog'
 import Cover from './Cover.astro'
+import PrintOrder from './PrintOrder.astro'
+import {printChat} from '../print/series'
 import '../home.css'
 import { preview, poster } from '../previews'
 interface Props {lang:Language}
@@ -27,6 +29,7 @@ const studies=await Promise.all(deform.images.map(async image=>({...image,srcset
       </a>
       <div>
         <h3 translate="no"><a href={gridURL}>{grid.title}</a></h3>
+        <div class="grid-medium">{grid.medium}</div>
         <p>{grid.line}</p>
         <div class="grid-options">
           {printThumbs.map((image,i)=>
@@ -35,7 +38,10 @@ const studies=await Promise.all(deform.images.map(async image=>({...image,srcset
             </a>
           )}
         </div>
-        <a class="more" href={gridURL}>{t('Ver las impresiones en 3D','See the prints in 3D')}</a>
+        <div class="grid-actions">
+          <PrintOrder lang={lang} href={printChat(t,new URL(gridURL,Astro.site).href)}/>
+          <a class="more" href={gridURL}>{t('Ver en 3D','View in 3D')}</a>
+        </div>
       </div>
     </article>
     <div class="works">

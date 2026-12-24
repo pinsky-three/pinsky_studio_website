@@ -2,6 +2,15 @@ import type {text} from '../catalog'
 
 export const viewerPath=(number:number)=>'3d/'+number+'/'
 
+export function printChat(t:ReturnType<typeof text>,url:string,label?:string) {
+  const work='Grid Deformations'+(label?' ('+label+')':'')
+  const message=t(
+    `¡Hola, Bregy! Quisiera comprar una impresión de ${work} en papel de algodón. ¿Qué tamaños y precios tienes? ¿Cuánto cuesta el envío?`,
+    `Hi Bregy! I’d like to buy a cotton paper print of ${work}. What sizes and prices are available? How much is shipping?`
+  )
+  return 'https://wa.me/51957821858?text='+encodeURIComponent(message+'\n\n'+url)
+}
+
 // The print numbers follow the four slides. Scan timestamps aren't creation dates.
 export function gridSeries(t:ReturnType<typeof text>) {
   return {
