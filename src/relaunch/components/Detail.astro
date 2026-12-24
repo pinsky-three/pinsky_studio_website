@@ -1,0 +1,42 @@
+---
+import {text,home,github,mail,projects,sheets,type Language,type Project,type Sheet} from '../catalog'
+interface Props {lang:Language; item:Project|Sheet}
+const {lang,item}=Astro.props
+const t=text(lang)
+const base=home(lang)
+const study='images' in item
+const all=study?projects(lang):sheets(lang)
+const next=all[(all.findIndex(w=>w.id===item.id)+1)%all.length]
+---
+<main id="main" class="detail">
+  <div class="detail-grid">
+    <div class="info">
+      <h1 translate="no">{item.title}</h1>
+      <p>{study ? '2024 · '+item.medium : '2025 · 50 × 50 cm'}</p>
+      {!study && <p>{t('Dibujo generativo trazado con plóter. Tinta pigmentada de archivo sobre papel de 290 g.', 'Generative plotter drawing. Archival pigment ink on 290 g paper.')}</p>}
+      <p>{study ? item.note : item.description}</p>
+      {study && <code translate="no">{item.signature}</code>}
+      <div class="detail-links">
+        <a class="action" href={mail(item.title)}>{t('Consultar por esta obra','Enquire about this work')} ↗</a>
+        {study && item.repo && <a href={github+item.repo}>{t('Ver código','View code')} ↗</a>}
+        {study && <a href={'https://www.instagram.com/p/'+item.shortcode+'/'}>{t('Publicación original','Original post')} ↗</a>}
+      </div>
+    </div>
+    <div class="images">
+      {study ? item.video ?
+        <video controls muted playsinline loop src={'/art/'+item.video} poster={'/art/'+item.images[0].file} aria-label={item.images[0].alt} width="720" height="720" preload="none"/>
+        : item.images.map((image,i)=>
+          <a href={'/art/'+image.file} data-enter>
+            <img src={'/art/'+image.file} width="1440" height={item.id==='deformations'?1800:item.id==='monotile'?1435:1440} alt={image.alt} loading={i===0?'eager':'lazy'}/>
+          </a>)
+        : <figure>
+            <figcaption>{t('Ejemplo del proceso con Axioms. Para ver una fotografía de la obra,','Axioms process example. For a photograph of the work,')} <a href={mail(item.title+' / '+t('Fotografía','Photograph'))}>{t('escríbeme','email me')} ↗</a></figcaption>
+            <img src="/art/axioms.svg" width="1800" height="1800" alt={t('Estudio digital del trazado de líneas','Digital line plotting study')}/>
+          </figure>}
+    </div>
+  </div>
+  <div class="pair more-work">
+    <a href={base+(study?'#work':'#paper')}>← {t('Volver a la selección','Back to selection')}</a>
+    <a href={base+(study?'work/':'p/')+next.id+'/'}>{next.title} →</a>
+  </div>
+</main>

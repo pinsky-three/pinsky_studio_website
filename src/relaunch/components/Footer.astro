@@ -1,0 +1,18 @@
+---
+import {text,email,mail,instagram,github,type Language} from '../catalog'
+interface Props {lang:Language;subject?:string}
+const {lang,subject}=Astro.props
+const t=text(lang)
+---
+<footer id="contact">
+  <div class="pair" data-enter>
+    <h2>{t('Contacto','Contact')}</h2>
+    <p>{subject ? t('Escríbeme sobre esta obra.','Write to me about this work.') : t('Escríbeme sobre una obra, una exposición o una colaboración.','Write to me about a work, exhibition or collaboration.')}</p>
+  </div>
+  <a data-enter class="email" href={mail(subject||t('Consulta','Enquiry'))}>{email}</a>
+  <div class="foot-links">
+    <a href="#top" aria-label={t('Volver arriba','Back to top')}><img src="/pinsky_logo_black.svg" width="82" height="32" loading="lazy" alt="Pinsky" /></a>
+    <a href={instagram}>Instagram ↗</a><a href={github}>GitHub ↗</a>
+    <a href="/privacy/">{t('Privacidad','Privacy')}</a>
+  </div>
+</footer>

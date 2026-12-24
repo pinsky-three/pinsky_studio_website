@@ -1,0 +1,20 @@
+{
+  "portfolio": "#work",
+  "portfolio/originals": "#paper",
+  "portfolio/combinatoria-del-caos": "work/cyclic/",
+  "portfolio/topologias-del-cuerpo": "work/hilbert/",
+  "portfolio/equivalencias-invisibles": "work/llmca/",
+  "portfolio/transformaciones-silenciosas": "work/deformations/",
+  "about": "#artist",
+  "contact": "#contact",
+  "studio": "#artist",
+  "blog": "#work",
+  "shop": "#paper",
+  "commissions": "#contact",
+  "exhibitions": "#contact",
+  "workshops": "#contact",
+  "press": "#contact",
+  "patreon": "#contact",
+  "curated-constructs": "#work",
+  "conceptual-pathways": "#work"
+}

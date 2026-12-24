@@ -1,0 +1,14 @@
+---
+import {home,text,type Language} from '../catalog'
+interface Props {lang:Language; path:string}
+const {lang,path}=Astro.props
+const alt=lang==='es'?'en':'es'
+const t=text(lang)
+---
+<nav aria-label={t('Principal','Main')}>
+  {path && <a class="back" href={home(lang)} translate="no">pinsky three</a>}
+  <a href={home(lang)+'#work'}>{t('Obra','Work')}</a>
+  <a class="artist-link" href={home(lang)+'#artist'}>{t('Artista','Artist')}</a>
+  <a href={home(lang)+'#contact'}>{t('Contacto','Contact')}</a>
+  <a href={home(alt)+path} lang={alt} hreflang={alt} aria-label={t('English','Español')}>{alt.toUpperCase()}</a>
+</nav>

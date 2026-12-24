@@ -1,0 +1,53 @@
+---
+import { home, text, type Language } from '../catalog'
+import font from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url'
+import '../style.css'
+interface Props { lang:Language; title:string; description:string; path:string; cover?:string; single?:boolean }
+const {lang,title,description,path,cover='hilbert-1.jpg',single}=Astro.props
+const canonical = new URL((single?'/':home(lang))+path,Astro.site)
+const t=text(lang)
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10100f" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="preload" as="font" href={font} type="font/woff2" crossorigin />
+  <link rel="icon" href="/art/hilbert-1.jpg" type="image/jpeg" />
+  <link rel="canonical" href={canonical} />
+  {!single && (['es','en'] as const).map(l=><link rel="alternate" hreflang={l} href={new URL(home(l)+path,Astro.site)} />)}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Pinsky Three" />
+  <meta property="og:locale" content={lang==='es'?'es_PE':'en_US'} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image" content={new URL('/art/'+cover,Astro.site)} />
+  <meta property="og:url" content={canonical} />
+  <meta name="twitter:card" content="summary_large_image" />
+</head>
+<body id="top">
+  <a href="#main" class="skip">{t('Saltar al contenido','Skip to content')}</a>
+  <slot/>
+  <script>
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+    if ('IntersectionObserver' in window && !reduced.matches) {
+      const observer = new IntersectionObserver(entries => {
+        for(const entry of entries) if(entry.isIntersecting) {
+          entry.target.classList.add('arrive')
+          observer.unobserve(entry.target)
+        }
+      })
+      document.querySelectorAll('[data-enter]').forEach(el=>observer.observe(el))
+    }
+    const toggle = document.querySelector<HTMLAnchorElement>('a[hreflang]')
+    if(toggle) {
+      const sync=()=>{toggle.search=location.search; toggle.hash=location.hash}
+      sync()
+      addEventListener('hashchange',sync)
+    }
+  </script>
+</body>
+</html>

@@ -1,3 +1,9 @@
 .DS_Store
 node_modules
 dist
+.git
+.astro
+.env*
+.vscode
+RELAUNCH.md
+*.log

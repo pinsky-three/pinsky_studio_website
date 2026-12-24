@@ -1,0 +1,59 @@
+---
+import {text,home,type Project,type Language} from '../catalog'
+import Nav from './Nav.astro'
+interface Props {lang:Language;work:Project}
+const {lang,work}=Astro.props
+const t=text(lang)
+---
+<div class="cover">
+  <Nav lang={lang} path="" />
+  <figure class="sheet" aria-label="Hilbert Evolution" data-drawings={JSON.stringify(work.images)}>
+    <a class="drawing" href={home(lang)+'work/hilbert/'}>
+      <img src={'/art/'+work.images[0].file} width="1440" height="1440" alt={work.images[0].alt} fetchpriority="high"/>
+    </a>
+    <figcaption>
+      <a href={home(lang)+'work/hilbert/'}>Hilbert Evolution ↗</a>
+      <div class="controls" hidden>
+        <button type="button" aria-label={t('Dibujo anterior','Previous drawing')}>←</button>
+        <span aria-live="polite" aria-atomic="true">1 / {work.images.length}</span>
+        <button type="button" aria-label={t('Dibujo siguiente','Next drawing')}>→</button>
+      </div>
+    </figcaption>
+  </figure>
+  <div class="intro">
+    <p>{t('Soy Bregy Malpartida, artista computacional en Lima. Dibujo a mano, con código y con un plóter.','I’m Bregy Malpartida, a computational artist in Lima. I draw by hand, with code and with a pen plotter.')}</p>
+    <a href="#work" class="action">{t('Ver obra','View work')} <span aria-hidden="true">↓</span></a>
+  </div>
+  <h1 translate="no"><span>pinsky three</span><span aria-hidden="true" class="mask"></span></h1>
+</div>
+<script>
+  const figure = document.querySelector<HTMLElement>('[data-drawings]')!
+  const images: {file:string;alt:string}[]=JSON.parse(figure.dataset.drawings!)
+  const controls=figure.querySelector<HTMLElement>('.controls')!
+  const img=figure.querySelector('img')!
+  const out=controls.querySelector('span')!
+  const [prev,next]=Array.from(controls.querySelectorAll('button'))
+  const url=new URL(location.href)
+  let index=Math.max(0, images.findIndex((_,i)=>String(i+1)===url.searchParams.get('drawing')))
+  function show(delta:number){
+    index=(index+delta+images.length)%images.length
+    const item=images[index]
+    img.src='/art/'+item.file
+    img.alt=item.alt
+    out.textContent=(index+1)+' / '+images.length
+    if (delta) {
+      const link=new URL(location.href)
+      link.searchParams.set('drawing',String(index+1))
+      history.replaceState(null,'',link)
+      const alt=document.querySelector<HTMLAnchorElement>('a[hreflang]')!
+      alt.search=link.search
+    }
+  }
+  prev.onclick=()=>show(-1)
+  next.onclick=()=>show(1)
+  figure.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(e.key==='ArrowRight'?1:-1)}
+  })
+  controls.hidden=false
+  if(index) show(0)
+</script>

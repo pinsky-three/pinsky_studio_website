@@ -1,0 +1,78 @@
+---
+import {projects,sheets,text,home,github,type Language} from '../catalog'
+import Cover from './Cover.astro'
+interface Props {lang:Language}
+const {lang}=Astro.props
+const t=text(lang)
+const [hilbert,cyclic,tile,deform,llm]=projects(lang)
+const features=[cyclic,tile,deform,llm,hilbert]
+const base=home(lang)
+---
+<main id="main">
+  <Cover lang={lang} work={hilbert} />
+  <section id="work" class="selection">
+    <div class="pair" data-enter>
+      <h2>{t('Obra seleccionada','Selected work')}</h2>
+      <a href="#paper">{t('Obra en papel','Works on paper')} ↓</a>
+    </div>
+    <div class="works">
+      {features.map((work,i)=>{
+        const image=work.images[work===hilbert?8:0]
+        const href=base+'work/'+work.id+'/'
+        return <article id={work.id} class={'piece '+work.id} data-enter>
+          <h3><a href={href} translate="no">{work.title} ↗</a> <span>2024</span></h3>
+          {work===cyclic ?
+            <video width="512" height="512" playsinline muted loop controls preload="none" poster={'/art/'+image.file} src={'/art/'+work.video} aria-label={image.alt} />
+          : <a class="preview" href={href}>
+              <img src={'/art/'+image.file} alt={image.alt} width={work===llm?720:1440} height={work===deform?1800:work===tile?1435:work===llm?720:1440} loading="lazy" />
+            </a>}
+          <p>{work.line}</p>
+          {i===0 && <a class="more" href={href}>{t('Ver la pieza y el código','View the work and code')} ↗</a>}
+        </article>
+      })}
+      <p class="aside" data-enter>{t('Primero cambia una celda. Luego se mueve el dibujo entero.','First a cell changes. Then the whole drawing moves.')}</p>
+    </div>
+  </section>
+  <section id="paper" class="paper">
+    <div data-enter>
+      <h2 translate="no">Conformal Twist Mapping</h2>
+      <p>{t('Tres dibujos de 2025. Tinta pigmentada de archivo sobre papel de 290 g. Cada hoja mide 50 × 50 cm.', 'Three drawings from 2025. Archival pigment ink on 290 g paper. Each sheet measures 50 × 50 cm.')}</p>
+      <div class="sheet-links">
+        {sheets(lang).map(w=><a href={base+'p/'+w.id+'/'}>{t('Ficha de obra','Work record')} ({w.number}) <span aria-hidden="true">↗</span></a>)}
+      </div>
+    </div>
+    <figure data-enter>
+      <img src="/art/axioms.svg" alt={t('Ensayo de líneas blancas trazadas por el motor Axioms','White line study drawn by the Axioms engine')} width="1800" height="1800" loading="lazy"/>
+      <figcaption>{t('Estudio de proceso realizado con','Process study made with')} <a href={github+'axioms'}>Axioms ↗</a></figcaption>
+    </figure>
+  </section>
+  <section id="artist" class="artist">
+    <h2 data-enter>{t('Artista','Artist')}</h2>
+    <div data-enter>
+      <p>{t('Firmo como Pinsky Three. En Pinsky Studio, mi taller en Lima, una pregunta suele empezar en el cuaderno y terminar en una máquina que construyo para dibujar.', 'I sign my work Pinsky Three. At Pinsky Studio in Lima, a question often starts in a sketchbook and ends in a machine I build to draw.')}</p>
+      <p>{t('Cuando una curva pasa del código al papel, la tinta se acumula en las esquinas. Me quedo mirando esos pequeños cambios. Son los que me hacen volver al cuaderno.', 'When a curve moves from code to paper, ink pools at the corners. I keep looking at those small changes. They’re what take me back to the sketchbook.')}</p>
+    </div>
+    <h3 data-enter>{t('Herramientas','Tools')}</h3>
+    <div class="tools" data-enter>
+      <a href={github+'calab'}>Calab ↗ <span>{t('Autómatas celulares','Cellular automata')}</span></a>
+      <a href={github+'axioms'}>Axioms ↗ <span>{t('Del código al plóter','Code to plotter')}</span></a>
+      <a href={github+'monotiling'}>Monotiling ↗ <span>{t('Teselaciones','Tiling')}</span></a>
+      <a href={github+'llmca'}>LLMCA ↗ <span>{t('Celdas con memoria','Cells with memory')}</span></a>
+    </div>
+  </section>
+</main>
+<script>
+  const film=document.querySelector<HTMLVideoElement>('#cyclic video')!
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  if('IntersectionObserver' in window && !reduce.matches && !(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData){
+    let started=false
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting && !started && !reduce.matches) {
+        started=true
+        film.play().catch(()=>{})
+      } else if (!entry.isIntersecting && !film.paused) film.pause()
+    },{threshold:0.15})
+    observer.observe(film)
+    reduce.addEventListener('change',()=>{if(reduce.matches) film.pause()})
+  }
+</script>
