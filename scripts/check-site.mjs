@@ -117,9 +117,19 @@ function checkChat(href,lang,destination,label='') {
 function chatLinks(html) {
   return [...html.matchAll(/<a [^>]*href="(https:\/\/wa\.me\/[^"]+)"/g)].map(match=>match[1])
 }
+for(const material of ['walnut','plaster'])assert.ok(existsSync(root+'/art/'+material+'.webp'))
+function checkViewer(html,lang){
+  const controls=html.match(/<div class="proof-tools"[^>]*>([\s\S]*?)<\/div>/)?.[1]
+  assert.ok(controls)
+  assert.equal((controls.match(/<button /g)||[]).length,3)
+  for(const action of ['proof-detail','proof-frame','proof-reset'])assert.ok(controls.includes('class="'+action+'"'))
+  for(const label of lang==='/'?['Enmarcar','Sin marco']:['Frame','Unframe'])assert.ok(controls.includes(label))
+  assert.doesNotMatch(controls,/proof-tilt|proof-light|type="range"/)
+}
 for (const lang of ['/', '/en/']) {
   const path=lang+'work/grid-deformations/'
   const page=read(path+'index.html')
+  checkViewer(page,lang)
   const landing=read(lang+'index.html')
   assert.ok(landing.includes('href="'+path+'"'))
   checkChat(chatLinks(landing)[0],lang,path)
@@ -137,6 +147,7 @@ for (const lang of ['/', '/en/']) {
     assert.ok(label.startsWith((lang==='/'?'Dibujo ':'Drawing ')+n+' · '))
     checkChat(chat,lang,viewer,label)
     const story=read(viewer+'index.html')
+    checkViewer(story,lang)
     assert.deepEqual(chatLinks(story),[chat,chat])
     if(n===1)assert.deepEqual(chatLinks(page),[chat,chat])
     assert.ok(story.includes('data-viewer-entry="'+n+'"'))

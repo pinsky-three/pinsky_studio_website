@@ -23,7 +23,7 @@ const prints=await Promise.all(item.images.map(async (image,i)=>{
 }))
 const first=prints[(drawing??1)-1]
 const drag=t('Arrastra para girar','Drag to rotate')
-const reset=t('Restablecer vista y luz','Reset view and lighting')
+const reset=t('Restablecer vista','Reset view')
 ---
 <main id="main" class="print-room" data-viewer-entry={drawing}>
   <header class="print-heading" data-enter>
@@ -50,28 +50,18 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
       <figcaption>
         <div class="proof-tools" hidden>
           <span class="proof-hint" data-move={t('Arrastra para recorrer','Drag to pan')}>{drag}</span>
-          <button class="proof-tilt" hidden type="button" aria-pressed="false"
-            data-stop={t('Detener','Stop')}
-            data-denied={t('Sin permiso de movimiento. Puedes girar el dibujo en la vista ampliada.','Motion permission denied. Drag in the expanded view to rotate.')}
-            data-unavailable={t('Movimiento no disponible. Puedes girar el dibujo en la vista ampliada.','Motion unavailable. Drag in the expanded view to rotate.')}>
-            <Icon name="tilt"/><span>{t('Inclinar','Tilt')}</span>
-          </button>
           <button type="button" class="proof-detail" aria-pressed="false">
             <Icon name="zoom"/><span>{t('Acercar','Zoom in')}</span><span>{t('Ver todo','Fit print')}</span>
           </button>
-          <button type="button" class="proof-light" aria-expanded="false" aria-controls="light-control">
-            <Icon name="sun"/><span>{t('Luz','Light')}</span>
+          <button type="button" class="proof-frame" data-framed="false">
+            <span><Icon name="frame"/>{t('Enmarcar','Frame')}</span>
+            <span><Icon name="sheet"/>{t('Sin marco','Unframe')}</span>
           </button>
-          <label id="light-control">
-            <span>{t('Dirección de la luz','Light direction')}</span>
-            <input name="sun" type="range" min="-20" max="315" value="72" />
-          </label>
           <button type="button" class="proof-reset" title={reset} aria-label={reset}>
             <Icon name="reset"/><span>{t('Reiniciar','Reset')}</span>
           </button>
         </div>
         <span class="proof-instructions" id="viewer-help">{t('Toca el dibujo para ocultar o mostrar los controles. Toca dos veces o usa dos dedos para acercar.','Tap the print to hide or show controls. Double tap or pinch to zoom.')}</span>
-        <span class="motion-status" role="status"></span>
       </figcaption>
     </figure>
   </div>
@@ -125,7 +115,7 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
         <button class="compare-print" hidden>{t('Comparar en 3D','Compare in 3D')}</button>
       </figcaption>
     </figure>
-    <p class="print-note">{t('La vista 3D es una simulación. El color, la textura y los márgenes pueden variar en la impresión final.','The 3D view is a simulation. Colour, texture and margins may vary in the final print.')}</p>
+    <p class="print-note">{t('La vista 3D simula la impresión sobre una mesa o en la pared. El marco es una referencia visual. El color, la textura y los márgenes pueden variar en la impresión final.','The 3D view simulates the print on a table or wall. The frame is a visual reference only. Colour, texture and margins may vary in the final print.')}</p>
     <a class="more" href={home(lang)+'#work'}><Icon name="prev"/> {t('Volver a la obra','Back to work')}</a>
   </article>
   <dialog aria-label={t('Vista de la impresión','Print view')}></dialog>

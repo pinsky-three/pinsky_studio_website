@@ -20,6 +20,14 @@ npm run preview
 - `src/relaunch/search.ts` supplies localized metadata and structured data. The sitemap uses the same portfolio entries as the page generator. Include the original publication time and duration for each video.
 - `src/relaunch/redirects.json` maps legacy URLs to their current destinations. Astro creates static fallback pages. The production container generates HTTP 301 rules from the same map.
 
+## Grid Deformations viewer
+
+The tabletop and wall views share the same paper shader. The gallery shader adds the frame, glazing, mount and wall. Keep the camera projection in `gestures.ts` aligned with `paper.glsl` so a pinch stays centered on the selected mark.
+
+Two local WebPs use [CC0 materials from Poly Haven](https://polyhaven.com/license). The wood grain comes from the grayscale diffuse map of [Natural Walnut Veneer](https://polyhaven.com/a/natural_walnut_veneer) by Jenelle van Heerden. The wall uses the OpenGL normal map of [Clay Plaster](https://polyhaven.com/a/clay_plaster) by Amal Kumar.
+
+When checking mobile interactions, try a Story link such as `/3d/2/` and the inline gallery. Confirm the viewer still works after denying motion permission, that switching drawings retains the frame, and that comparing with the test photograph returns to the unframed second print.
+
 ## Deployment
 
 Railway builds the Dockerfile from `main`. The build checks the generated HTML, local links, artwork records and social preview images. Only the static site and the Apache configuration are copied into the runtime image. Apache uses the public HTTPS origin for canonical redirects behind the proxy.

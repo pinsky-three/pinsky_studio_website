@@ -1,4 +1,5 @@
 import material from './paper.glsl?raw'
+import gallery from './gallery.glsl?raw'
 
 // A tileable relief field. Fine threads sit across the grain of the stock.
 // Mipmaps average out the normal perturbations when viewed from a distance.
@@ -36,14 +37,15 @@ void main(){
 }`
 
 export interface Camera {
-  yaw:number; pitch:number; sun:number; zoom:number; x:number; y:number; front:number
+  yaw:number; pitch:number; wall:number; zoom:number; x:number; y:number; front:number
 }
 
-export function renderer(canvas:HTMLCanvasElement) {
+export function renderer(canvas:HTMLCanvasElement, refresh:()=>void) {
   const gl=canvas.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false})
   if (!gl) return null
   const program=gl.createProgram()!
-  for (const [kind, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,material]] as const) {
+  const fragment=material.replace('#include "gallery.glsl"',gallery)
+  for (const [kind, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]] as const) {
     const shader=gl.createShader(kind)!
     gl.shaderSource(shader,source)
     gl.compileShader(shader)
@@ -57,7 +59,7 @@ export function renderer(canvas:HTMLCanvasElement) {
   const uniform=(name:string)=>gl.getUniformLocation(program,name)
   const resolution=uniform('resolution'),orbit=uniform('orbit'),target=uniform('target')
   const printScale=uniform('printScale')
-  const zoom=uniform('zoom'),sun=uniform('sun'),front=uniform('front')
+  const zoom=uniform('zoom'),wall=uniform('wall'),front=uniform('front')
   gl.uniform1i(uniform('art'),0)
   gl.uniform1i(uniform('fibre'),1)
   const textures=[gl.createTexture(),gl.createTexture()]
@@ -65,6 +67,25 @@ export function renderer(canvas:HTMLCanvasElement) {
   gl.bindTexture(gl.TEXTURE_2D,textures[1])
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,512,512,0,gl.RGBA,gl.UNSIGNED_BYTE,paperRelief())
   gl.generateMipmap(gl.TEXTURE_2D)
+  // Neutral one-pixel samples let the first print render immediately, even
+  // on a connection too slow to load the scanned surfaces.
+  for(const [unit,name,pixel] of [[2,'walnut',[128,128,128,255]],[3,'plaster',[128,128,255,255]]] as const){
+    const texture=gl.createTexture()
+    gl.uniform1i(uniform(name),unit)
+    gl.activeTexture(gl.TEXTURE0+unit)
+    gl.bindTexture(gl.TEXTURE_2D,texture)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(pixel))
+    const sample=new Image()
+    sample.onload=()=>{
+      if(!gl.isTexture(texture))return
+      gl.activeTexture(gl.TEXTURE0+unit)
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sample)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      gl.activeTexture(gl.TEXTURE0)
+      refresh()
+    }
+    sample.src='/art/'+name+'.webp'
+  }
   gl.activeTexture(gl.TEXTURE0)
   gl.bindTexture(gl.TEXTURE_2D,textures[0])
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
@@ -92,7 +113,7 @@ export function renderer(canvas:HTMLCanvasElement) {
       gl.uniform2f(orbit,camera.yaw,camera.pitch)
       gl.uniform2f(target,camera.x,camera.y)
       gl.uniform1f(zoom,camera.zoom)
-      gl.uniform1f(sun,camera.sun)
+      gl.uniform1f(wall,camera.wall)
       gl.uniform1f(front,camera.front)
       gl.drawArrays(gl.TRIANGLES,0,3)
     }

@@ -7,13 +7,13 @@ const center=(a:Point,b:Point)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2})
 // Intersect the camera ray with the plane of the paper. Mirror the perspective
 // and roll in paper.glsl so a pinch follows the ink under both fingers.
 export function onPaper(p:Point,rect:DOMRect,camera:Camera){
-  const {yaw,pitch,front,zoom}=camera
-  const roll=(.181-.09*yaw)*(1-front)
+  const {yaw,pitch,front,zoom,wall}=camera
+  const roll=(.181-.09*yaw)*(1-front)*(1-wall)
   const scale=1.255/(zoom*Math.min(rect.width,rect.height))
   const u=(p.x-rect.left-rect.width/2)*scale
   const v=(rect.top+rect.height/2-p.y)*scale
   const x=u*Math.cos(roll)-v*Math.sin(roll),y=u*Math.sin(roll)+v*Math.cos(roll)
-  const d=(3.35+3.65*front)/zoom
+  const d=(3.35+3.65*front+1.3*wall)/zoom
   const sa=Math.sin(yaw),ca=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch)
   const sx=sa*cp,sy=-sp,sz=ca*cp
   const t=d*sz/Math.max(.05,d*sz+sa*x-ca*sp*y)

@@ -16,20 +16,20 @@ function mount(room:HTMLElement) {
   const link=get<HTMLInputElement>('.print-url'), expand=get('button.proof-expand')
   const tools=get('.proof-tools'), caption=get('.proof figcaption')
   const detail=get('.proof-detail'), hint=get('.proof-hint')
-  const sun=get<HTMLInputElement>('input[type=range]')
-  const light=get<HTMLButtonElement>('.proof-light'),pages=get('.proof-pages')
+  const frameButton=get<HTMLButtonElement>('.proof-frame'),pages=get('.proof-pages')
   const counter=get('.proof-pages span')
   const compare=get('.compare-print')
   const dragHint=hint.textContent, shareText=share.textContent
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const rest={yaw:.17,pitch:.40,sun:.72,zoom:1,x:0,y:0,front:0}
-  const camera:Camera={...rest}
+  const rest={yaw:.17,pitch:.40,zoom:1,x:0,y:0,front:0}
+  const camera={...rest}
+  let wall=0, sceneFrame=0
   const entry=room.dataset.viewerEntry
   const initial=Number(entry ?? new URL(location.href).searchParams.get('print'))-1
   let index=choices[initial]?initial:0
   const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
   let tiltX=0,tiltY=0
-  const tilt=setupTilt(get<HTMLButtonElement>('.proof-tilt'),get('.motion-status'),get('.proof-stage'),(x,y,moving)=>{
+  const tilt=setupTilt(proof,reduced,(x,y,moving)=>{
     tiltX=x
     tiltY=y
     paint(moving)
@@ -117,25 +117,7 @@ function mount(room:HTMLElement) {
   select(index,false)
 
   const openLabel=expand.getAttribute('aria-label')!
-  const setLight=(open:boolean)=>light.setAttribute('aria-expanded',String(open))
-  light.addEventListener('click',()=>{
-    const open=light.getAttribute('aria-expanded')!=='true'
-    setLight(open)
-    if(open)sun.focus({preventScroll:true})
-  })
-  proof.addEventListener('click',event=>{
-    const el=event.target as Element
-    if(modal.open && el===canvas)return
-    if(!el.closest('#light-control,.proof-light'))setLight(false)
-  })
-  proof.addEventListener('keydown',event=>{
-    proof.classList.remove('quiet')
-    if(event.key==='Escape' && light.getAttribute('aria-expanded')==='true'){
-      event.preventDefault()
-      setLight(false)
-      light.focus({preventScroll:true})
-    }
-  })
+  proof.addEventListener('keydown',()=>proof.classList.remove('quiet'))
   if(typeof modal.showModal==='function')expand.hidden=false
   function openViewer(fromTap:boolean){
     container.style.height=proof.offsetHeight+'px'
@@ -161,7 +143,6 @@ function mount(room:HTMLElement) {
     if(document.fullscreenElement===proof)document.exitFullscreen().catch(()=>{})
     clearGestures()
     proof.classList.remove('quiet')
-    setLight(false)
     canvas.setAttribute('aria-describedby','print-name')
     container.append(proof)
     container.style.height=''
@@ -176,43 +157,50 @@ function mount(room:HTMLElement) {
     ready=false
     engine=null
     cancelAnimationFrame(pending)
-    tilt?.stop()
+    cancelAnimationFrame(sceneFrame)
+    sceneFrame=0
+    wall=Number(frameButton.dataset.framed==='true')
+    tilt?.setEnabled(false)
     proof.classList.remove('quiet')
     compare.hidden=canvas.hidden=tools.hidden=true
   }
   function fit(){
-    if(!modal.open)return 1
+    const scale=1-.235*wall
+    if(!modal.open)return scale
     const w=canvas.clientWidth,h=canvas.clientHeight
-    if(!w || !h)return 1
+    if(!w || !h)return scale
     // Center the entire sheet between the controls. Tapping to hide them
     // shouldn't change the size of the drawing under the visitor's fingers.
     const rail=tools.offsetHeight>tools.offsetWidth
     const areaWidth=rail?w-2*(w-caption.offsetLeft):w
     const areaHeight=rail?h:h-2*caption.offsetHeight
-    return clamp(Math.min(areaWidth*1.33,areaHeight*1.11)/Math.min(w,h),.7,1.33)
+    return scale*clamp(Math.min(areaWidth*1.33,areaHeight*1.11)/Math.min(w,h),.7,1.33)
   }
   function view(base=fit()):Camera{
+    const motion=(1-camera.front)*(1-.34*wall)/Math.sqrt(camera.zoom)
     return {
-      ...camera,
+      ...camera,wall,
       zoom:Math.min(5.5,base+camera.zoom-1),
-      yaw:clamp(camera.yaw+tiltX*1.28,-.9,.9),
-      pitch:clamp(camera.pitch+tiltY,-.64,1.01)
+      yaw:clamp(camera.yaw+.08*wall+tiltX*motion*1.18,-.9,.9),
+      pitch:clamp(camera.pitch-.345*wall+tiltY*motion,-.64,1.01)
     }
   }
   let dragFrame=0
   function paint(moving=false){
     cancelAnimationFrame(dragFrame)
     dragFrame=0
-    if(ready && engine)engine.draw(view(),moving)
+    if(ready && engine && !sceneFrame)engine.draw(view(),moving)
   }
   // Two fingers can produce several pointer events in a single display frame.
   function paintDrag(){
-    if(!dragFrame)dragFrame=requestAnimationFrame(()=>paint(true))
+    if(!sceneFrame && !dragFrame)dragFrame=requestAnimationFrame(()=>paint(true))
   }
   async function loadPaper(i:number){
     const ticket=++version
     ready=false
-    canvas.style.visibility='hidden'
+    // Keep a mounted print on screen until the next scan is decoded. The
+    // static tabletop poster would flash through the frame during a switch.
+    if(canvas.hidden)canvas.style.visibility='hidden'
     const art=new Image()
     art.src=choices[i].href
     try{
@@ -220,6 +208,7 @@ function mount(room:HTMLElement) {
       if(ticket!==version||!engine)return
       engine.setArt(art,i)
       ready=true
+      tilt?.setEnabled(true)
       compare.hidden=tools.hidden=canvas.hidden=false
       paint()
       canvas.style.visibility='visible'
@@ -230,7 +219,7 @@ function mount(room:HTMLElement) {
   async function init(){
     try{
       const {renderer}=await import('./renderer')
-      engine=renderer(canvas)
+      engine=renderer(canvas,()=>{if(wall>0)paint()})
       if(engine)await loadPaper(index)
     } catch { fallback() }
   }
@@ -240,12 +229,12 @@ function mount(room:HTMLElement) {
   else window.addEventListener('resize',()=>paint())
 
   // Keep redraws demand-driven. The last frame uses the full display resolution.
-  function animate(changes:Partial<Camera>){
+  function animate(changes:Partial<typeof rest>){
     cancelAnimationFrame(pending)
     const from={...camera}, start=performance.now()
     const tick=(now:number)=>{
       const t=reduced.matches?1:Math.min(1,Math.max(0,(now-start)/340))
-      for(const k of Object.keys(changes) as (keyof Camera)[]){
+      for(const k of Object.keys(changes) as (keyof typeof rest)[]){
         camera[k]=from[k]+(changes[k]!-from[k])*(1-(1-t)**3)
       }
       paint(t<1)
@@ -260,29 +249,40 @@ function mount(room:HTMLElement) {
     hint.textContent=enabled?hint.dataset.move!:dragHint
   }
   function zoom(enabled:boolean,reset=false,front=false){
-    const light=reset?rest.sun:Number(sun.value)/100
-    sun.value=String(Math.round(light*100))
     macro(enabled)
-    if(front)tilt?.stop()
-    else if(reset)tilt?.recenter()
+    if(reset)tilt?.recenter()
     if(front)animate({...rest,front:1,yaw:0,pitch:0})
-    else animate(enabled?{zoom:3.25,pitch:.72,yaw:.28,x:0,y:.085,sun:light,front:0}:{...rest,sun:light})
+    else animate(enabled?{zoom:3.25,pitch:.72,yaw:.28,x:0,y:.085,front:0}:rest)
   }
+  // Scene progress drives both the camera and the material shader. Keep it
+  // independent of pan and zoom so an interrupted gesture never leaves half a frame.
+  function setFramed(framed:boolean){
+    frameButton.dataset.framed=String(framed)
+    const start=performance.now(),from=wall,to=Number(framed)
+    cancelAnimationFrame(sceneFrame)
+    const duration=820*Math.sqrt(Math.abs(to-from))
+    const tick=(now:number)=>{
+      const t=reduced.matches || !duration?1:clamp((now-start)/duration,0,1)
+      wall=t===1?to:from+(to-from)*t*t*t*(10+t*(6*t-15))
+      sceneFrame=t<1?requestAnimationFrame(tick):0
+      // Use the latest tilt and zoom in this one draw, even while both change.
+      if(ready && engine)engine.draw(view(),t<1)
+    }
+    sceneFrame=requestAnimationFrame(tick)
+  }
+  frameButton.addEventListener('click',()=>{
+    if(camera.front || camera.zoom!==1 || canvas.classList.contains('macro'))zoom(false)
+    setFramed(frameButton.dataset.framed!=='true')
+  })
   detail.addEventListener('click',()=>zoom(!canvas.classList.contains('macro')))
   get('.proof-reset').addEventListener('click',()=>zoom(false,true))
   compare.addEventListener('click',()=>{
     select(1)
+    setFramed(false)
     zoom(false,true,true)
     if(matchMedia('(max-width:800px)').matches)proof.scrollIntoView({block:'center'})
     else get('.print-photo').scrollIntoView({block:'start'})
   })
-  sun.addEventListener('input',()=>{
-    cancelAnimationFrame(pending)
-    camera.sun=Number(sun.value)/100
-    paint(true)
-  })
-  sun.addEventListener('change',()=>paint())
-
   function move(dx:number,dy:number,moving=false){
     cancelAnimationFrame(pending)
     if(canvas.classList.contains('macro')){
@@ -304,7 +304,6 @@ function mount(room:HTMLElement) {
     end:()=>paint(),
     tap(){
       if(!modal.open)return
-      if(light.getAttribute('aria-expanded')==='true'){setLight(false);return}
       if(proof.classList.toggle('quiet'))canvas.focus({preventScroll:true})
     },
     doubleTap(point){
