@@ -198,22 +198,30 @@ function mount(room:HTMLElement) {
   async function loadPaper(i:number){
     const ticket=++version
     ready=false
-    // Keep a mounted print on screen until the next scan is decoded. The
-    // static tabletop poster would flash through the frame during a switch.
-    if(canvas.hidden)canvas.style.visibility='hidden'
+    const preview=choices[i].querySelector('img')!
     const art=new Image()
     art.src=choices[i].href
-    try{
-      await art.decode()
+    function show(image:HTMLImageElement){
       if(ticket!==version||!engine)return
-      engine.setArt(art,i)
+      engine.setArt(image,i)
       ready=true
       tilt?.setEnabled(true)
       compare.hidden=tools.hidden=canvas.hidden=false
       paint()
       canvas.style.visibility='visible'
+    }
+    // Use the gallery image as a temporary texture. The new selection can
+    // already be tilted, framed and zoomed while the full scan downloads.
+    if(preview.complete && preview.naturalWidth)show(preview)
+    else{
+      canvas.style.visibility='hidden'
+      preview.decode().then(()=>{if(!ready)show(preview)}).catch(()=>{})
+    }
+    try{
+      await art.decode()
+      show(art)
     }catch{
-      if(ticket===version)fallback()
+      if(ticket===version && !ready)fallback()
     }
   }
   async function init(){
