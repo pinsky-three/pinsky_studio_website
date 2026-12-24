@@ -1,15 +1,18 @@
 ---
 import { home, text, projects, type Language, type Project, type Sheet } from '../catalog'
 import { structuredData } from '../search'
+import { viewerPath } from '../print/series'
 import font from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url'
 import '../style.css'
-interface Props { lang:Language; title:string; description:string; path:string; item?:Project|Sheet; single?:boolean }
-const {lang,title,description,path,item,single}=Astro.props
+interface Props { lang:Language; title:string; description:string; path:string; item?:Project|Sheet; single?:boolean; drawing?:number }
+const {lang,title,description,path,item,single,drawing}=Astro.props
 const canonical = new URL((single?'/':home(lang))+path,Astro.site)
+const shareUrl = drawing ? new URL(home(lang)+viewerPath(drawing),Astro.site) : canonical
 const t=text(lang)
-const cover = item && 'images' in item ? item.images[0] : item || single
+const cover = item && 'images' in item ? item.images[(drawing??1)-1] : item || single
   ? {file:'pinsky.png',alt:'Pinsky'} : projects(lang)[0].images[0]
 const artwork = new URL('/art/'+cover.file,Astro.site)
+const pageTitle = drawing ? 'Grid Deformations '+drawing+' · '+t('Vista 3D','3D view')+' · Pinsky Three' : title
 ---
 <!doctype html>
 <html lang={lang}>
@@ -17,7 +20,7 @@ const artwork = new URL('/art/'+cover.file,Astro.site)
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#10100f" />
-  <title>{title}</title>
+  <title>{pageTitle}</title>
   <meta name="description" content={description} />
   {!single && <meta name="author" content="Bregy Malpartida" />}
   <meta name="robots" content="max-image-preview:large" />
@@ -31,11 +34,11 @@ const artwork = new URL('/art/'+cover.file,Astro.site)
   <meta property="og:site_name" content="Pinsky Three" />
   <meta property="og:locale" content={lang==='es'?'es_PE':'en_US'} />
   {!single && <meta property="og:locale:alternate" content={lang==='es'?'en_US':'es_PE'} />}
-  <meta property="og:title" content={title} />
-  <meta property="og:description" content={description} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={drawing?cover.alt:description} />
   <meta property="og:image" content={artwork} />
   <meta property="og:image:alt" content={cover.alt} />
-  <meta property="og:url" content={canonical} />
+  <meta property="og:url" content={shareUrl} />
   <meta name="twitter:card" content="summary_large_image" />
 </head>
 <body id="top">

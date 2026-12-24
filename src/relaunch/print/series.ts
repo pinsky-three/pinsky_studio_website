@@ -1,5 +1,7 @@
 import type {text} from '../catalog'
 
+export const viewerPath=(number:number)=>'3d/'+number+'/'
+
 // The print numbers follow the four slides. Scan timestamps aren't creation dates.
 export function gridSeries(t:ReturnType<typeof text>) {
   return {

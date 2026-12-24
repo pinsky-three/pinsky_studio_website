@@ -12,7 +12,7 @@
 .print-view{grid-area:view;position:sticky;top:var(--pad);min-width:0}
 .proof-stage{position:relative;height:min(55vw,calc(100svh - 3 * var(--pad) - 108px));min-height:400px;overflow:hidden;background:#a6a199}
 .proof-stage img,.proof-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.proof-stage canvas{cursor:grab;touch-action:pan-y pinch-zoom}
+.proof-stage canvas{cursor:grab;touch-action:auto}
 .proof-stage canvas:active{cursor:grabbing}
 .proof-stage canvas:focus-visible{outline-color:var(--ink);outline-offset:-5px}
 .print-index,.print-actions,.print-nav{display:flex;align-items:center}
@@ -60,6 +60,9 @@
   .print-share,.print-selection .action{font-size:14px}
   .print-selection .action{gap:5px;padding:0 13px}
   .proof-link{gap:6px}
+}
+@media(max-width:340px){
+  .print-selection .action{padding-inline:7px}
 }
 .proof-link{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--grey);font-size:15px;margin-top:13px}
 .proof-link a{display:inline-flex;align-items:center;min-height:44px;color:var(--paper)}

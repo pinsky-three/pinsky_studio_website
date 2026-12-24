@@ -7,20 +7,29 @@ import Nav from '../components/Nav.astro'
 import Footer from '../components/Footer.astro'
 import {home,portfolio,type Language,type Project,type Sheet} from '../catalog'
 import {snippet} from '../search'
+import {viewerPath} from '../print/series'
 import routes from '../redirects.json'
-interface Props {lang:Language; path:string; item?:Project|Sheet; redirect?:string}
+interface Props {lang:Language; path:string; item?:Project|Sheet; redirect?:string; drawing?:number}
 export function getStaticPaths(){
   const aliases=Object.entries(routes).map(([path,dest])=>({params:{path},props:{redirect:"/"+dest}}))
   const pages=(['es','en'] as const).flatMap(lang => portfolio(lang).map(props=>({
     params:{path:(home(lang)+props.path).slice(1,-1)||undefined}, props
   })))
-  return [...pages,...aliases]
+  // Render each Story destination with its own poster, even before JS starts.
+  const viewers=pages.flatMap(({props})=>{
+    if(!props.item || !('observation' in props.item))return []
+    return props.item.images.map((_,i)=>({
+      params:{path:(home(props.lang)+viewerPath(i+1)).slice(1,-1)},
+      props:{...props,drawing:i+1}
+    }))
+  })
+  return [...pages,...viewers,...aliases]
 }
-const {path,item,lang,redirect}=Astro.props
+const {path,item,lang,redirect,drawing}=Astro.props
 if(redirect) return Astro.redirect(redirect,301)
 const {title,description}=snippet(lang,item)
 ---
-<Frame {lang} {title} {description} {path} {item}>
-  {item ? <><Nav {lang} {path}/>{'observation' in item ? <PrintRoom {lang} {item}/> : <Detail {lang} {item}/>}</> : <Landing {lang}/>}
+<Frame {lang} {title} {description} {path} {item} {drawing}>
+  {item ? <><Nav {lang} {path}/>{'observation' in item ? <PrintRoom {lang} {item} {drawing}/> : <Detail {lang} {item}/>}</> : <Landing {lang}/>}
   <Footer {lang} subject={item?.title}/>
 </Frame>

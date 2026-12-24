@@ -23,8 +23,8 @@ function mount(room:HTMLElement) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const rest={yaw:.17,pitch:.40,sun:.72,zoom:1,x:0,y:0,front:0}
   const camera:Camera={...rest}
-  const params=new URL(location.href)
-  const initial=Number(params.searchParams.get('print'))-1
+  const entry=room.dataset.viewerEntry
+  const initial=Number(entry ?? new URL(location.href).searchParams.get('print'))-1
   let index=choices[initial]?initial:0
   const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
   let tiltX=0,tiltY=0
@@ -35,6 +35,26 @@ function mount(room:HTMLElement) {
   })
   let engine:ReturnType<typeof renderer>=null
   let version=0, pending=0, copyTimer=0, ready=false
+
+  function syncLocation(){
+    const choice=choices[index]
+    const url=new URL(location.href)
+    const target=new URL(modal.open?choice.dataset.viewer!:choice.dataset.url!)
+    url.pathname=target.pathname
+    url.hash=''
+    if(modal.open)url.searchParams.delete('print')
+    else url.searchParams.set('print',String(index+1))
+    // Keep incoming campaign parameters, but never include them in copied links.
+    if(url.href!==location.href)history.replaceState(history.state,'',url)
+    const lang=document.querySelector<HTMLAnchorElement>('a[hreflang]')
+    if(lang){
+      const query=new URLSearchParams(url.search)
+      query.set('print',String(index+1))
+      lang.search=query.toString()
+      lang.hash=''
+    }
+    document.title='Grid Deformations · '+name.textContent+' · Pinsky Three'
+  }
 
   // The four full drawings and their static proofs remain available without WebGL.
   function select(i:number,navigate=true) {
@@ -52,16 +72,9 @@ function mount(room:HTMLElement) {
     poster.src=choice.dataset.proof!
     poster.alt=choice.querySelector('img')!.alt
     link.hidden=true
-    link.value=choice.dataset.url!
+    link.value=choice.dataset.viewer!
     share.textContent=shareText
-    if(navigate){
-      const url=new URL(location.href)
-      url.hash=''
-      url.searchParams.set('print',String(i+1))
-      history.replaceState(history.state,'',url)
-      const lang=document.querySelector<HTMLAnchorElement>('a[hreflang]')
-      if(lang){lang.search=url.search;lang.hash=''}
-    }
+    if(navigate)syncLocation()
     if(engine)void loadPaper(i)
   }
 
@@ -122,18 +135,22 @@ function mount(room:HTMLElement) {
     }
   })
   if(typeof modal.showModal==='function')expand.hidden=false
-  expand.addEventListener('click',()=>{
-    if(modal.open){modal.close();return}
+  function openViewer(fromTap:boolean){
     container.style.height=proof.offsetHeight+'px'
     modal.append(proof)
     expand.setAttribute('aria-label',expand.dataset.close!)
     canvas.setAttribute('aria-describedby','viewer-help')
     modal.showModal()
     expand.focus({preventScroll:true})
-    // On phones the dialog also works in browsers that reserve their own controls.
-    if(navigator.maxTouchPoints && document.fullscreenEnabled && proof.requestFullscreen){
+    syncLocation()
+    // Story visits open the full-viewport dialog without requesting permissions.
+    if(fromTap && navigator.maxTouchPoints && document.fullscreenEnabled && proof.requestFullscreen){
       proof.requestFullscreen({navigationUI:'hide'}).catch(()=>{})
     }
+  }
+  expand.addEventListener('click',()=>{
+    if(modal.open)modal.close()
+    else openViewer(true)
   })
   document.addEventListener('fullscreenchange',()=>{
     if(modal.open && !document.fullscreenElement)modal.close()
@@ -148,6 +165,7 @@ function mount(room:HTMLElement) {
     container.style.height=''
     expand.setAttribute('aria-label',openLabel)
     expand.focus({preventScroll:true})
+    syncLocation()
     paint()
   })
 
@@ -334,5 +352,6 @@ function mount(room:HTMLElement) {
     }
     e.preventDefault()
   })
+  if(entry && !expand.hidden)openViewer(false)
   void init()
 }

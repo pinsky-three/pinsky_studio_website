@@ -1,28 +1,29 @@
 ---
 import Icon from './Icon.astro'
 import {home,mail,text,type Language} from '../catalog'
-import type {gridSeries} from '../print/series'
+import {viewerPath,type gridSeries} from '../print/series'
 import {preview} from '../previews'
 import '../print/viewer.css'
 import '../print/controls.css'
-interface Props {lang:Language; item:ReturnType<typeof gridSeries>}
-const {item,lang}=Astro.props
+interface Props {lang:Language; item:ReturnType<typeof gridSeries>; drawing?:number}
+const {item,lang,drawing}=Astro.props
 const t=text(lang)
 const prints=await Promise.all(item.images.map(async (image,i)=>{
   const label=t('Dibujo ','Drawing ')+(i+1)+' · '+image.name
   const url=new URL(home(lang)+'work/'+item.id+'/?print='+(i+1),Astro.site).toString()
+  const viewer=new URL(home(lang)+viewerPath(i+1),Astro.site).toString()
   const subject='grid_deformations(4) / '+label
   const body=t(
     'Hola Bregy,\n\nMe interesa comprar la impresión '+label+' de Grid Deformations en papel de algodón. ¿Me cuentas qué tamaños tienes, el precio y cuánto costaría el envío?\n\nMi ciudad y país son ',
     'Hi Bregy,\n\nI’d like to buy print '+label+' from Grid Deformations on cotton paper. What sizes are available, and how much would the print and shipping cost?\n\nMy city and country are '
   )+'…\n\n'+url
-  return {...image,label,url,srcset:await preview(image.file),proof:'/art/proof-'+(i+1)+'.webp',order:mail(subject)+'&body='+encodeURIComponent(body)}
+  return {...image,label,url,viewer,srcset:await preview(image.file),proof:'/art/proof-'+(i+1)+'.webp',order:mail(subject)+'&body='+encodeURIComponent(body)}
 }))
-const first=prints[0]
+const first=prints[(drawing??1)-1]
 const drag=t('Arrastra para girar','Drag to rotate')
 const reset=t('Restablecer vista y luz','Reset view and lighting')
 ---
-<main id="main" class="print-room">
+<main id="main" class="print-room" data-viewer-entry={drawing}>
   <header class="print-heading" data-enter>
     <h1 translate="no">{item.title}</h1>
     <p>{item.medium}<span> / </span><span translate="no">Bregy Malpartida</span></p>
@@ -34,7 +35,7 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
         <canvas hidden tabindex="0" aria-label={t('Vista 3D. Pulsa Intro para ampliar el visor o alternar los controles. Gira con las flechas, pulsa + para acercar o 0 para restablecer.','3D view. Press Enter to expand or toggle controls. Rotate with the arrow keys, press + to zoom or 0 to reset.')} aria-describedby="print-name"></canvas>
         <div class="proof-pages" role="group" aria-label={t('Cambiar dibujo','Switch drawing')}>
           <button type="button" aria-label={t('Dibujo anterior','Previous drawing')}><Icon name="prev"/></button>
-          <span aria-live="polite" aria-atomic="true">1 / {prints.length}</span>
+          <span aria-live="polite" aria-atomic="true">{drawing??1} / {prints.length}</span>
           <button type="button" aria-label={t('Dibujo siguiente','Next drawing')}><Icon name="next"/></button>
         </div>
         <button class="proof-expand" hidden aria-label={t('Ampliar visor','Expand viewer')} data-close={t('Cerrar','Close')}>
@@ -48,8 +49,8 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
           <span class="proof-hint" data-move={t('Arrastra para recorrer','Drag to pan')}>{drag}</span>
           <button class="proof-tilt" hidden type="button" aria-pressed="false"
             data-stop={t('Detener','Stop')}
-            data-denied={t('Sin permiso de movimiento. Arrastra para girar.','Motion permission denied. Drag to rotate.')}
-            data-unavailable={t('Movimiento no disponible. Arrastra para girar.','Motion unavailable. Drag to rotate.')}>
+            data-denied={t('Sin permiso de movimiento. Puedes girar el dibujo en la vista ampliada.','Motion permission denied. Drag in the expanded view to rotate.')}
+            data-unavailable={t('Movimiento no disponible. Puedes girar el dibujo en la vista ampliada.','Motion unavailable. Drag in the expanded view to rotate.')}>
             <Icon name="tilt"/><span>{t('Inclinar','Tilt')}</span>
           </button>
           <button type="button" class="proof-detail" aria-pressed="false">
@@ -80,9 +81,9 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
       </div>
     </div>
     <div class="print-thumbs" data-enter>
-      {prints.map((p,i)=>(
-        <a href={'/art/'+p.file} data-proof={p.proof} data-url={p.url} data-order={p.order}
-           aria-label={p.label} aria-current={i===0?'true':undefined}>
+      {prints.map(p=>(
+        <a href={'/art/'+p.file} data-proof={p.proof} data-url={p.url} data-viewer={p.viewer} data-order={p.order}
+           aria-label={p.label} aria-current={p===first?'true':undefined}>
           <img src={'/art/'+p.file} srcset={p.srcset} sizes="(max-width: 800px) 22vw, 120px" alt={p.alt} width="1080" height="1350" />
         </a>
       ))}
@@ -94,7 +95,7 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
     </div>
     <div class="print-actions">
       <a class="action" data-buy href={first.order}>{t('Pedir esta impresión','Order this print')} <Icon name="mail"/></a>
-      <button class="print-share" data-copied={t('Enlace copiado','Link copied')} aria-live="polite" hidden>{t('Copiar enlace','Copy link')}</button>
+      <button class="print-share" data-copied={t('Enlace copiado','Link copied')} aria-live="polite" hidden>{t('Copiar enlace 3D','Copy 3D link')}</button>
     </div>
     <input class="print-url" name="link" type="url" autocomplete="off" aria-label={t('Enlace a la impresión','Print link')} readonly hidden />
     <p>{t('Te confirmo el tamaño, el precio y el envío por correo.','I’ll confirm size, price and shipping by email.')}</p>

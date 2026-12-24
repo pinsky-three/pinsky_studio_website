@@ -47,7 +47,10 @@ console.log('Checked '+pages.length+' HTML pages, static references, previews an
 // The sitemap must contain every canonical page once and no redirected or campaign URLs.
 const origin = 'https://pinsky.studio'
 const sitemap = read('/sitemap.xml')
-const canonicalPages = pages.filter(file=>!read('/'+file).includes('http-equiv="refresh"'))
+// The four expanded views per locale are alternate presentations of the series.
+const viewerPages = pages.filter(file=>/^(en\/)?3d\/\d+\/index\.html$/.test(file))
+assert.equal(viewerPages.length,8)
+const canonicalPages = pages.filter(file=>!viewerPages.includes(file)&&!read('/'+file).includes('http-equiv="refresh"'))
 const canonicalURLs = canonicalPages.map(file=>origin+'/'+file.slice(0,-'index.html'.length))
 const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1])
 assert.deepEqual(listed.sort(), canonicalURLs.sort(), 'Sitemap coverage')
@@ -114,6 +117,15 @@ for (const lang of ['/', '/en/']) {
     const n=i+1
     const link=origin+path+'?print='+n
     assert.ok(tag.includes('data-url="'+link+'"'))
+    const viewer=lang+'3d/'+n+'/'
+    assert.ok(tag.includes('data-viewer="'+origin+viewer+'"'))
+    const story=read(viewer+'index.html')
+    assert.ok(story.includes('data-viewer-entry="'+n+'"'))
+    assert.ok(story.includes('rel="canonical" href="'+origin+path+'"'))
+    assert.ok(story.includes('property="og:url" content="'+origin+viewer+'"'))
+    assert.ok(story.includes('property="og:image" content="'+origin+'/art/grid-'+n+'.jpg"'))
+    assert.ok(story.includes('src="/art/proof-'+n+'.webp"'))
+    assert.ok(story.match(/<a [^>]*aria-current="true"[^>]*>/)?.[0].includes('data-url="'+link+'"'))
     assert.ok(tag.includes('href="/art/grid-'+n+'.jpg"'))
     assert.ok(tag.includes('data-proof="/art/proof-'+n+'.webp"'))
     assert.ok(existsSync(root+'/art/proof-'+n+'.webp'))

@@ -33,7 +33,7 @@ interface Handlers {
 
 export function gestures(canvas:HTMLCanvasElement,actions:Handlers){
   const points=new Map<number,Point>()
-  let sideways=false,dragging=false,canTap=false
+  let tapOnly=false,dragging=false,canTap=false
   let tapTimer=0,firstTap:Point|undefined
   const cancelTap=()=>{
     clearTimeout(tapTimer)
@@ -60,15 +60,21 @@ export function gestures(canvas:HTMLCanvasElement,actions:Handlers){
     const pinch=points.size>0
     if(pinch)cancelTap()
     canTap=!pinch
-    sideways=e.pointerType==='touch'&&!actions.expanded()
+    tapOnly=e.pointerType==='touch'&&!actions.expanded()
     dragging=pinch
     points.set(e.pointerId,{x:e.clientX,y:e.clientY})
-    if(!sideways)canvas.setPointerCapture(e.pointerId)
+    if(!tapOnly)canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove',e=>{
     const prev=points.get(e.pointerId)
     if(!prev)return
     const next={x:e.clientX,y:e.clientY}
+    // Inline, leave the whole touch sequence to the browser. A scroll may
+    // start horizontally or reverse direction before pointercancel arrives.
+    if(tapOnly){
+      if(distance(prev,next)>=8)clear()
+      return
+    }
     if(points.size===2){
       const other=[...points.values()].find(p=>p!==prev)!
       const before=distance(prev,other),after=distance(next,other)
@@ -76,18 +82,16 @@ export function gestures(canvas:HTMLCanvasElement,actions:Handlers){
     }else{
       const dx=next.x-prev.x,dy=next.y-prev.y
       if(!dragging){
-        if(Math.hypot(dx,dy)<(sideways?12:5))return
+        if(Math.hypot(dx,dy)<5)return
         canTap=false
         cancelTap()
-        if(sideways && Math.abs(dx)<1.7*Math.abs(dy)){clear();return}
         dragging=true
-        if(sideways)canvas.setPointerCapture(e.pointerId)
       }
       if(actions.expanded() && actions.zoomed()){
         actions.pinch(prev,next,1)
       }else{
         const size=Math.min(canvas.clientWidth,canvas.clientHeight)
-        actions.move(dx/size,sideways?0:dy/size)
+        actions.move(dx/size,dy/size)
       }
     }
     points.set(e.pointerId,next)
