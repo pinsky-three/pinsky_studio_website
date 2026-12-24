@@ -2,9 +2,12 @@
 // height of the sheet as their unit. The mat sits behind the floated print.
 uniform sampler2D walnut;
 uniform sampler2D plaster;
-const vec2 rim=vec2(.478,.624);
-const vec2 opening=rim-.034;
-const float faceZ=.053, backZ=-.048, boardZ=-.012, wallZ=-.062, glassZ=.027;
+uniform vec2 rim;
+uniform float railWidth;
+uniform float faceZ;
+#define opening (rim-railWidth)
+#define backZ (-faceZ)
+const float boardZ=-6./420., wallZ=-26./420., glassZ=.027;
 
 float boxEdge(vec2 p,vec2 halfSize){
   vec2 d=abs(p)-halfSize;
@@ -50,7 +53,7 @@ vec3 rails(vec2 p,vec2 slope,vec3 v,vec3 light,float aa){
   vec2 d=abs(p)-rim;
   vec2 entry=d/max(-sign(p)*dir,vec2(.00001));
   float outside=max(d.x,d.y);
-  float inside=outside+.034;
+  float inside=outside+railWidth;
   vec2 exitT=(opening-sign(dir)*p)/max(abs(dir),vec2(.00001));
   float depth=outside>0.?max(entry.x,entry.y):inside<0.?min(exitT.x,exitT.y):0.;
   vec2 hit=p+dir*clamp(depth,0.,faceZ-backZ);

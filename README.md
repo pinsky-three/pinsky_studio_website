@@ -28,6 +28,14 @@ Two local WebPs use [CC0 materials from Poly Haven](https://polyhaven.com/licens
 
 When checking mobile interactions, try a Story link such as `/3d/2/` and the inline gallery. Confirm the viewer still works after denying motion permission, that switching drawings retains the frame, and that comparing with the test photograph returns to the unframed second print.
 
+### View on my wall
+
+Choose **Frame** and then **My wall**, or open `/3d/2/?wall=1` or `/en/3d/2/?wall=1`. Each drawing has a dedicated link. Desktop visitors get a QR code, and Instagram visitors can copy the same link to Safari or Chrome. Only a tap on the AR action launches Quick Look or Scene Viewer. The site's WhatsApp order is for the cotton print.
+
+A3 paper (29.7 × 42 cm) and the sample frame (40 × 52 cm) are provisional. Dimensions in `src/relaunch/print/mount.json` are millimeters. After changing dimensions, crop, grain or scans, run `npm run build:ar` on macOS with `usdcat`, `usdzip` and `usdchecker` installed. Commit the generated models and QR codes in `public/art/ar` with the site. The deployment uses those files directly.
+
+Verify vertical placement and scale against a measured rectangle on a real wall with Safari on iPhone and Chrome on an AR-capable Android. Check that returning to 3D preserves the drawing and order link.
+
 ## Deployment
 
 Railway builds the Dockerfile from `main`. The build checks the generated HTML, local links, artwork records and social preview images. Only the static site and the Apache configuration are copied into the runtime image. Apache uses the public HTTPS origin for canonical redirects behind the proxy.

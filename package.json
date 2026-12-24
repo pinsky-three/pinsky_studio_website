@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "build:ar": "node scripts/build-ar.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^4.2.7",
@@ -24,6 +25,10 @@
     "tailwind-merge": "^3.3.0"
   },
   "devDependencies": {
-    "@types/react": "^19.1.4"
+    "@gltf-transform/core": "4.5.1",
+    "@types/react": "^19.1.4",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "sharp": "0.33.5",
+    "uqr": "0.1.3"
   }
 }

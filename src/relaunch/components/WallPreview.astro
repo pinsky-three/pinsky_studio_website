@@ -1,0 +1,50 @@
+---
+import {text,type Language} from '../catalog'
+import mount from '../print/mount.json'
+import '../print/wall.css'
+
+interface Props {lang:Language}
+const {lang}=Astro.props
+const t=text(lang)
+const size=(mm:number[])=>mm.slice(0,2).map(n=>(n/10).toLocaleString(lang)).join(' × ')+' cm'
+const launch=t('Abrir en realidad aumentada','Open in augmented reality')
+---
+<template id="wall-template">
+  <dialog class="wall-sheet" aria-labelledby="wall-title" aria-describedby="wall-art wall-size">
+    <div class="wall-content">
+      <div class="wall-heading">
+        <h2 id="wall-title" tabindex="-1" autofocus>{t('Ver en mi pared','View on my wall')}</h2>
+        <button type="button" class="wall-close" aria-label={t('Cerrar','Close')}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M4 4l16 16M4 20L20 4"/>
+          </svg>
+        </button>
+      </div>
+      <div class="wall-record">
+        <img class="wall-thumb" alt="" width="72" height="90"/>
+        <div>
+          <h3 id="wall-art"></h3>
+          <p id="wall-size">
+            {t('Vista previa en A3','A3 preview')} · {size(mount.paper)}<br/>
+            {t('Marco simulado','Sample frame')} · {size(mount.frame)}
+          </p>
+        </div>
+      </div>
+      <div data-route="desktop" hidden>
+        <img class="wall-qr" width="185" height="185" alt={t('Código QR del dibujo','QR code for this drawing')}/>
+        <p>{t('Escanea el código con tu teléfono para ver este dibujo en tu pared.','Scan with your phone to see this drawing on your wall.')}</p>
+      </div>
+      <div data-route="native" hidden>
+        <p>{t('Apunta la cámara a una pared bien iluminada y mueve el teléfono despacio.','Point your camera at a well-lit wall and move your phone slowly.')}</p>
+        <a class="action wall-launch" aria-label={launch}><img src="/art/ar/view.svg" width="22" height="22" alt=""/></a>
+      </div>
+      <p data-route="safari" hidden>{t('Copia el enlace y ábrelo en Safari para ver el dibujo en tu pared.','Copy the link and open it in Safari to see the drawing on your wall.')}</p>
+      <p data-route="chrome" hidden>{t('Copia el enlace y ábrelo en Chrome para ver el dibujo en tu pared.','Copy the link and open it in Chrome to see the drawing on your wall.')}</p>
+      <p data-route="unavailable" hidden>{t('No se pudo abrir la realidad aumentada. Puedes volver a la vista 3D o copiar el enlace para abrirlo en otro teléfono.','Augmented reality couldn’t open. Return to the 3D view or copy the link for another phone.')}</p>
+      <button type="button" class="wall-copy" data-done={t('Enlace copiado','Link copied')} aria-live="polite">
+        {t('Copiar enlace','Copy link')}
+      </button>
+      <input type="url" readonly hidden aria-label={t('Enlace para ver en mi pared','Wall preview link')}/>
+    </div>
+  </dialog>
+</template>

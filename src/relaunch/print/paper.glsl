@@ -11,9 +11,8 @@ uniform float front;
 uniform float printScale;
 out vec4 color;
 
-// Approximate ratio and margins measured on the photograph of print 02.
-// One world unit is the length of the sheet. No physical size is implied.
-const vec2 halfSheet=vec2(.354,.5);
+// The preview shares the AR model's aspect ratio and ink margins.
+uniform vec2 halfSheet;
 const float caliper=.00165;
 const float sun=.72;
 const float pi=3.14159265;

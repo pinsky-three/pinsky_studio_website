@@ -1,3 +1,4 @@
+import mount from './mount.json'
 import material from './paper.glsl?raw'
 import gallery from './gallery.glsl?raw'
 
@@ -60,6 +61,13 @@ export function renderer(canvas:HTMLCanvasElement, refresh:()=>void) {
   const resolution=uniform('resolution'),orbit=uniform('orbit'),target=uniform('target')
   const printScale=uniform('printScale')
   const zoom=uniform('zoom'),wall=uniform('wall'),front=uniform('front')
+  // One world unit is the height of the sheet, including in the gallery.
+  const [pw,ph]=mount.paper
+  const [width,height,depth]=mount.frame
+  gl.uniform2f(uniform('halfSheet'),pw/(2*ph),.5)
+  gl.uniform2f(uniform('rim'),width/(2*ph),height/(2*ph))
+  gl.uniform1f(uniform('railWidth'),mount.rail/ph)
+  gl.uniform1f(uniform('faceZ'),depth/(2*ph))
   gl.uniform1i(uniform('art'),0)
   gl.uniform1i(uniform('fibre'),1)
   const textures=[gl.createTexture(),gl.createTexture()]
@@ -98,7 +106,7 @@ export function renderer(canvas:HTMLCanvasElement, refresh:()=>void) {
     setArt(image:HTMLImageElement, index:number){
       // Fit each inked area to the margins of the physical proof.
       // Keep the drawing's aspect ratio and retain every mark.
-      gl.uniform1f(printScale,[.812,1,1,.895][index])
+      gl.uniform1f(printScale,mount.inkScale[index])
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
       gl.generateMipmap(gl.TEXTURE_2D)
     },

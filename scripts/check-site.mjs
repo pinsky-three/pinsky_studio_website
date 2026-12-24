@@ -1,6 +1,10 @@
 // Run after npm run build, from the repository root. Requires Node 20+.
 import assert from 'node:assert/strict'
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
+import {NodeIO} from '@gltf-transform/core'
+import {renderSVG} from 'uqr'
+import {validateBytes} from 'gltf-validator'
+import mount from '../src/relaunch/print/mount.json' with {type:'json'}
 const root = 'dist'
 const read = path => readFileSync(root + path, 'utf8')
 const pages = readdirSync(root, {recursive:true}).filter(f=>f.endsWith('index.html'))
@@ -118,9 +122,35 @@ function chatLinks(html) {
   return [...html.matchAll(/<a [^>]*href="(https:\/\/wa\.me\/[^"]+)"/g)].map(match=>match[1])
 }
 for(const material of ['walnut','plaster'])assert.ok(existsSync(root+'/art/'+material+'.webp'))
+// AR is optional. Check the shipped binaries offline without pulling the
+// macOS model toolchain into the production container.
+for(let n=1;n<=4;n++){
+  const base=root+'/art/ar/grid-'+n+'-a3'
+  const glb=readFileSync(base+'.glb')
+  const {issues}=await validateBytes(glb)
+  assert.equal(issues.numErrors+issues.numWarnings,0,JSON.stringify(issues.messages))
+  const scene=(await new NodeIO().readBinary(glb)).getRoot()
+  for(const [name,mm] of [['Cotton',mount.paper],['Walnut',mount.frame]]){
+    const mesh=scene.listMeshes().find(mesh=>mesh.getName()===name)
+    const positions=mesh.listPrimitives()[0].getAttribute('POSITION')
+    const min=positions.getMin([]),max=positions.getMax([])
+    const size=mm.map((_,i)=>Math.round((max[i]-min[i])*1000))
+    assert.deepEqual(size,mm,base+' '+name)
+  }
+  const usdz=readFileSync(base+'.usdz')
+  assert.equal(usdz.readUInt32LE(0),0x04034b50)
+  assert.equal(usdz.toString('ascii',64,72),'PXR-USDC')
+  assert.equal(scene.listTextures().length,3)
+  for(const texture of scene.listTextures()){
+    assert.ok(usdz.includes(texture.getImage()),base+' matching embedded textures')
+  }
+}
+console.log('Checked four GLB and USDZ pairs for A3 sizing and matching textures.')
 function checkViewer(html,lang){
   const controls=html.match(/<div class="proof-tools"[^>]*>([\s\S]*?)<\/div>/)?.[1]
-  assert.ok(controls)
+  assert.ok(controls.includes('class="wall-entry"'))
+  assert.ok(html.includes('id="wall-template"') && html.includes('class="action wall-launch"'))
+  assert.ok(html.includes(lang==='/'?'29,7 × 42 cm':'29.7 × 42 cm'))
   assert.equal((controls.match(/<button /g)||[]).length,3)
   for(const action of ['proof-detail','proof-frame','proof-reset'])assert.ok(controls.includes('class="'+action+'"'))
   for(const label of lang==='/'?['Enmarcar','Sin marco']:['Frame','Unframe'])assert.ok(controls.includes(label))
@@ -142,6 +172,10 @@ for (const lang of ['/', '/en/']) {
     assert.ok(tag.includes('data-url="'+link+'"'))
     const viewer=lang+'3d/'+n+'/'
     assert.ok(tag.includes('data-viewer="'+origin+viewer+'"'))
+    const model='/art/ar/grid-'+n+'-a3'
+    assert.ok(tag.includes('data-model="'+model+'"'))
+    assert.equal(read(model+(lang==='/'?'-es':'-en')+'.svg'),
+      renderSVG(origin+viewer+'?wall=1',{ecc:'M',border:4,pixelSize:8}))
     const chat=tag.match(/data-chat="([^"]+)"/)[1]
     const label=tag.match(/aria-label="([^"]+)"/)[1]
     assert.ok(label.startsWith((lang==='/'?'Dibujo ':'Drawing ')+n+' · '))

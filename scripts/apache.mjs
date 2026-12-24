@@ -3,6 +3,8 @@ import routes from '../src/relaunch/redirects.json' with { type: 'json' }
 const origin = 'https://pinsky.studio'
 console.log(`ServerName ${origin}:443
 UseCanonicalName On
+AddType model/vnd.usdz+zip .usdz
+AddType model/gltf-binary .glb
 <Directory "/usr/local/apache2/htdocs">
     Options -Indexes
 </Directory>

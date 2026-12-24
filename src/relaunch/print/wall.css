@@ -1,0 +1,88 @@
+.wall-entry{
+  display:flex;align-items:center;justify-content:center;gap:4px;min-width:46px;min-height:46px;
+  font-size:13px;letter-spacing:-.01em;line-height:1.18
+}
+.proof-tools .wall-entry{flex:1;flex-direction:column;min-height:66px;padding:6px 2px}
+.proof figcaption>.wall-entry{gap:8px}
+@media(hover:hover){
+  .wall-entry:hover{background:var(--paper);color:var(--ink);text-decoration:none}
+}
+@media(min-width:1050px) and (pointer:fine){
+  .print-view .wall-entry{flex:none;flex-direction:row;min-height:46px;font-size:inherit;padding-inline:8px;gap:.4em}
+}
+@media(min-aspect-ratio:5/4) and (min-width:490px) and (min-height:280px){
+  dialog .proof-tools .wall-entry{flex:1 1 68px;min-height:46px}
+  dialog .proof figcaption>.wall-entry{flex-direction:column;min-height:64px}
+}
+.wall-sheet{
+  position:fixed;inset:0;width:min(396px,calc(100% - 32px));margin:auto;
+  max-height:calc(100dvh - 24px);padding:0;border:none;
+  background:var(--ink);color:var(--paper);text-align:left;
+  overscroll-behavior:contain;touch-action:pan-y pinch-zoom
+}
+#wall-title:focus{outline:none}
+.wall-sheet::backdrop{background:rgb(0 0 0 / .47)}
+.wall-content{padding:22px 24px 14px;font-size:16px;line-height:1.4;letter-spacing:-.015em}
+.wall-heading,.wall-record{display:flex;align-items:center;gap:16px}
+.wall-heading{justify-content:space-between}
+.wall-heading h2{font-size:clamp(26px,7vw,34px)}
+.wall-close{margin:-6px -10px -6px 0}
+.wall-record{margin:24px 0;font-size:15px;line-height:1.5}
+.wall-thumb{width:68px;flex:none}
+.wall-record h3{font-size:17px;line-height:1.25;letter-spacing:-.02em;margin-bottom:5px}
+.wall-record p{color:var(--grey);text-wrap:wrap}
+.wall-qr{width:185px;max-width:100%;margin:8px auto 18px}
+.wall-launch,.wall-copy{width:100%;justify-content:center}
+.wall-launch{margin-top:18px;gap:9px;font-size:16px;padding-inline:8px}
+.wall-launch img{width:22px;height:22px}
+.wall-launch::after{content:attr(aria-label)}
+.wall-launch:focus-visible{outline-offset:-4px}
+.wall-content .wall-copy{margin-top:8px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.wall-content .wall-copy.action{margin:18px 0 10px;min-height:50px;text-decoration:none;font-size:16px}
+.wall-content input{width:100%;min-height:44px;font:inherit;user-select:text;-webkit-user-select:text}
+.wall-content [data-route=native]:not([hidden])~p:not([hidden]){margin-top:14px}
+@media(max-width:500px) and (orientation:portrait){
+  .wall-sheet{margin:auto 0 0;width:100%;max-width:none}
+  .wall-content{padding:20px 18px max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-width:355px){
+  .wall-content{font-size:15px}
+  .wall-record{font-size:13px;gap:11px}
+  .wall-record h3,.wall-launch{font-size:15px}
+  .wall-thumb{width:54px}
+}
+@media(max-height:450px) and (orientation:landscape){
+  .wall-sheet{width:min(630px,calc(100% - 44px))}
+  .wall-content{padding:14px 21px 5px;font-size:14px}
+  .wall-heading h2{font-size:25px}
+  .wall-record{margin:12px 0;font-size:14px}
+  .wall-thumb{width:52px}
+  .wall-launch{margin-top:10px;min-height:46px}
+  .wall-content .wall-copy{margin-top:1px}
+  .wall-qr{float:left;margin:0 16px 12px 0;width:114px}
+}
+
+/* In the expanded viewer the artwork itself is the preview. Reserve space
+   for the panel instead of obscuring the drawing with a second copy. */
+@media (min-width:900px) and (min-height:540px), (max-width:899px) and (min-height:525px) and (orientation:portrait){
+  .proof-viewer .proof:has(.wall-sheet[open]) :is(.proof-expand,.proof-pages,.print-order,figcaption),
+  .proof-viewer .wall-thumb{display:none}
+  .proof-viewer .wall-sheet::backdrop{background:transparent}
+}
+@media (min-width:900px) and (min-height:540px){
+  .proof-viewer .proof{--sidebar:clamp(360px,29vw,460px)}
+  .proof-viewer .proof:has(.wall-sheet[open]) .proof-stage{width:calc(100% - var(--sidebar))}
+  .proof-viewer .wall-sheet{
+    width:var(--sidebar);height:100%;max-height:none;margin:0 0 0 auto;
+    padding-inline:clamp(0px,1vw,14px);align-content:center
+  }
+  .proof-viewer .wall-qr{margin:32px 0 24px}
+}
+@media (max-width:899px) and (min-height:525px) and (orientation:portrait){
+  .proof-viewer .proof:has(.wall-sheet[open]) .proof-stage{height:calc(100% - var(--wall-height,320px))}
+  .proof-viewer .wall-sheet{
+    margin:auto 0 0;width:100%;max-width:none;max-height:63dvh
+  }
+  .proof-viewer .wall-content{max-width:480px;margin:auto}
+  .proof-viewer .wall-record{margin:12px 0 16px}
+}

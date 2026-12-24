@@ -1,5 +1,6 @@
 import {gestures,onPaper} from './gestures'
 import {setupTilt} from './tilt'
+import {wallPreview} from './wall'
 import type {Camera,renderer} from './renderer'
 
 const room = document.querySelector<HTMLElement>('.print-room')
@@ -8,7 +9,7 @@ if (room) mount(room)
 function mount(room:HTMLElement) {
   const get=<T extends HTMLElement>(selector:string)=>room.querySelector<T>(selector)!
   const choices=[...room.querySelectorAll<HTMLAnchorElement>('.print-thumbs a')]
-  const proof=get('figure'), container=get('.print-view'), modal=get<HTMLDialogElement>('dialog')
+  const proof=get('figure'), container=get('.print-view'), modal=get<HTMLDialogElement>('.proof-viewer')
   const canvas=get<HTMLCanvasElement>('canvas'), poster=get<HTMLImageElement>('.proof-stage img')
   const nav=get('.print-nav'), name=get('#print-name'), email=get<HTMLAnchorElement>('[data-buy]')
   const chatLinks=room.querySelectorAll<HTMLAnchorElement>('.print-order')
@@ -23,10 +24,15 @@ function mount(room:HTMLElement) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const rest={yaw:.17,pitch:.40,zoom:1,x:0,y:0,front:0}
   const camera={...rest}
-  let wall=0, sceneFrame=0
+  const handoff=new URL(location.href).searchParams.get('wall')
+  const startFramed=handoff==='1'||handoff==='unavailable'
+  let wall=startFramed?1:0, sceneFrame=0
+  frameButton.dataset.framed=String(startFramed)
   const entry=room.dataset.viewerEntry
   const initial=Number(entry ?? new URL(location.href).searchParams.get('print'))-1
   let index=choices[initial]?initial:0
+  const previewWall=wallPreview(proof,()=>choices[index])
+  let staticOnly=false
   const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
   let tiltX=0,tiltY=0
   const tilt=setupTilt(proof,reduced,(x,y,moving)=>{
@@ -40,6 +46,7 @@ function mount(room:HTMLElement) {
   function syncLocation(){
     const choice=choices[index]
     const url=new URL(location.href)
+    url.searchParams.delete('wall')
     const target=new URL(modal.open?choice.dataset.viewer!:choice.dataset.url!)
     url.pathname=target.pathname
     url.hash=''
@@ -61,6 +68,7 @@ function mount(room:HTMLElement) {
   function select(i:number,navigate=true) {
     const choice=choices[i]
     index=i
+    previewWall.update(frameButton.dataset.framed==='true',staticOnly)
     for(const a of choices){
       if (a===choice) a.setAttribute('aria-current','true')
       else a.removeAttribute('aria-current')
@@ -137,9 +145,10 @@ function mount(room:HTMLElement) {
     else openViewer(true)
   })
   document.addEventListener('fullscreenchange',()=>{
-    if(modal.open && !document.fullscreenElement)modal.close()
+    if(modal.open && !document.fullscreenElement && !document.hidden && !proof.querySelector('.wall-sheet[open]'))modal.close()
   })
   modal.addEventListener('close',()=>{
+    previewWall.close()
     if(document.fullscreenElement===proof)document.exitFullscreen().catch(()=>{})
     clearGestures()
     proof.classList.remove('quiet')
@@ -163,6 +172,8 @@ function mount(room:HTMLElement) {
     tilt?.setEnabled(false)
     proof.classList.remove('quiet')
     compare.hidden=canvas.hidden=tools.hidden=true
+    staticOnly=true
+    previewWall.update(false,true)
   }
   function fit(){
     const scale=1-.235*wall
@@ -171,6 +182,7 @@ function mount(room:HTMLElement) {
     if(!w || !h)return scale
     // Center the entire sheet between the controls. Tapping to hide them
     // shouldn't change the size of the drawing under the visitor's fingers.
+    if(!caption.offsetHeight)return scale*1.07
     const rail=tools.offsetHeight>tools.offsetWidth
     const areaWidth=rail?w-2*(w-caption.offsetLeft):w
     const areaHeight=rail?h:h-2*caption.offsetHeight
@@ -205,6 +217,10 @@ function mount(room:HTMLElement) {
       if(ticket!==version||!engine)return
       engine.setArt(image,i)
       ready=true
+      if(staticOnly){
+        staticOnly=false
+        previewWall.update(frameButton.dataset.framed==='true')
+      }
       tilt?.setEnabled(true)
       compare.hidden=tools.hidden=canvas.hidden=false
       paint()
@@ -229,6 +245,7 @@ function mount(room:HTMLElement) {
       const {renderer}=await import('./renderer')
       engine=renderer(canvas,()=>{if(wall>0)paint()})
       if(engine)await loadPaper(index)
+      else fallback()
     } catch { fallback() }
   }
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()})
@@ -266,6 +283,7 @@ function mount(room:HTMLElement) {
   // independent of pan and zoom so an interrupted gesture never leaves half a frame.
   function setFramed(framed:boolean){
     frameButton.dataset.framed=String(framed)
+    previewWall.update(framed)
     const start=performance.now(),from=wall,to=Number(framed)
     cancelAnimationFrame(sceneFrame)
     const duration=820*Math.sqrt(Math.abs(to-from))
@@ -362,5 +380,6 @@ function mount(room:HTMLElement) {
     e.preventDefault()
   })
   if(entry && !expand.hidden)openViewer(false)
+  if(startFramed && !expand.hidden)previewWall.open(handoff==='unavailable')
   void init()
 }

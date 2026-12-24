@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro'
 import PrintOrder from './PrintOrder.astro'
+import WallPreview from './WallPreview.astro'
 import {home,mail,text,type Language} from '../catalog'
 import {printChat,viewerPath,type gridSeries} from '../print/series'
 import {preview} from '../previews'
@@ -57,6 +58,9 @@ const reset=t('Restablecer vista','Reset view')
             <span><Icon name="frame"/>{t('Enmarcar','Frame')}</span>
             <span><Icon name="sheet"/>{t('Sin marco','Unframe')}</span>
           </button>
+          <a class="wall-entry" hidden href={first.viewer+'?wall=1'} aria-haspopup="dialog" aria-label={t('Ver en mi pared','View on my wall')}>
+            <Icon name="wall"/><span>{t('Mi pared','My wall')}</span>
+          </a>
           <button type="button" class="proof-reset" title={reset} aria-label={reset}>
             <Icon name="reset"/><span>{t('Reiniciar','Reset')}</span>
           </button>
@@ -74,8 +78,9 @@ const reset=t('Restablecer vista','Reset view')
       </div>
     </div>
     <div class="print-thumbs" data-enter>
-      {prints.map(p=>(
+      {prints.map((p,i)=>(
         <a href={'/art/'+p.file} data-proof={p.proof} data-url={p.url} data-viewer={p.viewer} data-order={p.order} data-chat={p.chat}
+           data-model={'/art/ar/grid-'+(i+1)+'-a3'}
            aria-label={p.label} aria-current={p===first?'true':undefined}>
           <img src={'/art/'+p.file} srcset={p.srcset} sizes="(max-width: 800px) 22vw, 120px" alt={p.alt} width="1080" height="1350" />
         </a>
@@ -118,7 +123,8 @@ const reset=t('Restablecer vista','Reset view')
     <p class="print-note">{t('La vista 3D simula la impresión sobre una mesa o en la pared. El marco es una referencia visual. El color, la textura y los márgenes pueden variar en la impresión final.','The 3D view simulates the print on a table or wall. The frame is a visual reference only. Colour, texture and margins may vary in the final print.')}</p>
     <a class="more" href={home(lang)+'#work'}><Icon name="prev"/> {t('Volver a la obra','Back to work')}</a>
   </article>
-  <dialog aria-label={t('Vista de la impresión','Print view')}></dialog>
+  <dialog class="proof-viewer" aria-label={t('Vista de la impresión','Print view')}></dialog>
+  <WallPreview {lang}/>
 </main>
 <script>
   import '../print/controller'
