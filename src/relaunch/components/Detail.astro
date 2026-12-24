@@ -12,7 +12,7 @@ const next=all[(all.findIndex(w=>w.id===item.id)+1)%all.length]
   <div class="detail-grid">
     <div class="info">
       <h1 translate="no">{item.title}</h1>
-      <p>{study ? '2024 · '+item.medium : '2025 · 50 × 50 cm'}</p>
+      <p><a href={base+'#artist'}>Bregy Malpartida</a> · {study ? '2024 · '+item.medium : '2025 · 50 × 50 cm'}</p>
       {!study && <p>{t('Dibujo generativo trazado con plóter. Tinta pigmentada de archivo sobre papel de 290 g.', 'Generative plotter drawing. Archival pigment ink on 290 g paper.')}</p>}
       <p>{study ? item.note : item.description}</p>
       {study && <code translate="no">{item.signature}</code>}

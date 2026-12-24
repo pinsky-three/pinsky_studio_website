@@ -1,11 +1,15 @@
 ---
-import { home, text, type Language } from '../catalog'
+import { home, text, projects, type Language, type Project, type Sheet } from '../catalog'
+import { structuredData } from '../search'
 import font from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url'
 import '../style.css'
-interface Props { lang:Language; title:string; description:string; path:string; cover?:string; single?:boolean }
-const {lang,title,description,path,cover='hilbert-1.jpg',single}=Astro.props
+interface Props { lang:Language; title:string; description:string; path:string; item?:Project|Sheet; single?:boolean }
+const {lang,title,description,path,item,single}=Astro.props
 const canonical = new URL((single?'/':home(lang))+path,Astro.site)
 const t=text(lang)
+const cover = item && 'images' in item ? item.images[0] : item || single
+  ? {file:'pinsky.png',alt:'Pinsky'} : projects(lang)[0].images[0]
+const artwork = new URL('/art/'+cover.file,Astro.site)
 ---
 <!doctype html>
 <html lang={lang}>
@@ -15,16 +19,22 @@ const t=text(lang)
   <meta name="theme-color" content="#10100f" />
   <title>{title}</title>
   <meta name="description" content={description} />
+  {!single && <meta name="author" content="Bregy Malpartida" />}
+  <meta name="robots" content="max-image-preview:large" />
   <link rel="preload" as="font" href={font} type="font/woff2" crossorigin />
   <link rel="icon" href="/art/hilbert-1.jpg" type="image/jpeg" />
   <link rel="canonical" href={canonical} />
   {!single && (['es','en'] as const).map(l=><link rel="alternate" hreflang={l} href={new URL(home(l)+path,Astro.site)} />)}
+  {!single && <link rel="alternate" hreflang="x-default" href={new URL('/'+path,Astro.site)} />}
+  {!single && <script type="application/ld+json" is:inline set:html={structuredData(canonical,lang,item)} />}
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Pinsky Three" />
   <meta property="og:locale" content={lang==='es'?'es_PE':'en_US'} />
+  {!single && <meta property="og:locale:alternate" content={lang==='es'?'en_US':'es_PE'} />}
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
-  <meta property="og:image" content={new URL('/art/'+cover,Astro.site)} />
+  <meta property="og:image" content={artwork} />
+  <meta property="og:image:alt" content={cover.alt} />
   <meta property="og:url" content={canonical} />
   <meta name="twitter:card" content="summary_large_image" />
 </head>

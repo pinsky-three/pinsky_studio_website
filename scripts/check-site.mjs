@@ -27,6 +27,9 @@ for (const file of pages) {
   assert.ok(!html.includes('Artwork Title')&&!html.includes('placeholder-artwork'), file)
   const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, m=>m.split(">")[0]+">")
   const refs=[...markup.matchAll(/\s(?:src|href|poster)="([^"]+)"/g)].map(m=>m[1])
+  for (const [,srcset] of markup.matchAll(/\ssrcset="([^"]+)"/g)) {
+    for (const candidate of srcset.split(',')) refs.push(candidate.trim().split(/\s+/)[0])
+  }
   for (const ref of refs) {
     const url=new URL(ref,'https://pinsky.studio/'+file)
     if (url.origin!=='https://pinsky.studio')continue
@@ -40,3 +43,61 @@ for (const file of pages) {
   }
 }
 console.log('Checked '+pages.length+' HTML pages, static references, previews and six QR records.')
+
+// The sitemap must contain every canonical page once and no redirected or campaign URLs.
+const origin = 'https://pinsky.studio'
+const sitemap = read('/sitemap.xml')
+const canonicalPages = pages.filter(file=>!read('/'+file).includes('http-equiv="refresh"'))
+const canonicalURLs = canonicalPages.map(file=>origin+'/'+file.slice(0,-'index.html'.length))
+const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1])
+assert.deepEqual(listed.sort(), canonicalURLs.sort(), 'Sitemap coverage')
+assert.ok(read('/robots.txt').includes('Sitemap: '+origin+'/sitemap.xml'))
+const descriptions = new Set()
+for (const file of canonicalPages) {
+  const html = read('/'+file)
+  const path = '/'+file.slice(0,-'index.html'.length)
+  const url = origin+path
+  assert.ok(html.includes('rel="canonical" href="'+url+'"'),file+' canonical')
+  assert.ok(!html.includes('noindex'),file+' indexability')
+  if (path==='/privacy/') continue
+
+  const es = path.replace(/^\/en\//,'/')
+  const en = '/en'+es
+  for (const [lang, alternate] of Object.entries({es, en, 'x-default':es})) {
+    assert.ok(html.includes('hreflang="'+lang+'" href="'+origin+alternate+'"'),file+' alternate '+lang)
+  }
+  const json = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)
+  assert.ok(json,file+' JSON-LD')
+  const graph = JSON.parse(json[1])['@graph']
+  const artist = graph.find(o=>o['@type']==='Person')
+  assert.equal(artist.name,'Bregy Malpartida')
+  assert.equal(artist.alternateName,'Pinsky Three')
+  const page = graph.find(o=>o['@id']===url+'#page')
+  assert.equal(page.inLanguage, path===en?'en':'es')
+  assert.ok(page.description && !descriptions.has(page.description),file+' unique description')
+  descriptions.add(page.description)
+  const entity = graph.find(o=>o['@id']===page.mainEntity['@id'])
+  if (es==='/') {
+    assert.equal(page['@type'],'ProfilePage')
+    assert.equal(entity,artist)
+    for (const part of page.hasPart) assert.ok(listed.includes(part.url))
+    continue
+  }
+  assert.equal(entity.creator['@id'],artist['@id'])
+  assert.equal(entity['@id'],origin+es+'#work')
+  if (es.startsWith('/p/')) {
+    assert.equal(entity.identifier,es.split('/')[2])
+    assert.equal(entity.image,undefined,'The process example is not a photo of the piece')
+  } else {
+    for (const image of entity.image) {
+      assert.ok(html.includes(new URL(image).pathname))
+      assert.ok(sitemap.includes('<image:loc>'+image+'</image:loc>'))
+    }
+  }
+  if (html.includes('<video')) {
+    assert.equal(entity['@type'],'VideoObject')
+    assert.ok(entity.duration && Date.parse(entity.uploadDate) && entity.thumbnailUrl)
+    assert.ok(html.includes(new URL(entity.contentUrl).pathname))
+  } else assert.equal(entity['@type'],'VisualArtwork')
+}
+console.log('Verified',listed.length,'canonical URLs and',descriptions.size,'localized artist and artwork graphs.')

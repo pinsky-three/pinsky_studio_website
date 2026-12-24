@@ -1,15 +1,17 @@
 ---
 import {text,home,type Project,type Language} from '../catalog'
 import Nav from './Nav.astro'
+import { preview } from '../previews'
 interface Props {lang:Language;work:Project}
 const {lang,work}=Astro.props
 const t=text(lang)
+const drawings=await Promise.all(work.images.map(async image=>({...image, srcset:await preview(image.file)})))
 ---
 <div class="cover">
   <Nav lang={lang} path="" />
-  <figure class="sheet" aria-label="Hilbert Evolution" data-drawings={JSON.stringify(work.images)}>
+  <figure class="sheet" aria-label="Hilbert Evolution" data-drawings={JSON.stringify(drawings)}>
     <a class="drawing" href={home(lang)+'work/hilbert/'}>
-      <img src={'/art/'+work.images[0].file} width="1440" height="1440" alt={work.images[0].alt} fetchpriority="high"/>
+      <img src={'/art/'+work.images[0].file} srcset={drawings[0].srcset} sizes="(max-width:720px) 100vw, 55vw" width="1440" height="1440" alt={work.images[0].alt} fetchpriority="high"/>
     </a>
     <figcaption>
       <a href={home(lang)+'work/hilbert/'}>Hilbert Evolution ↗</a>
@@ -28,7 +30,7 @@ const t=text(lang)
 </div>
 <script>
   const figure = document.querySelector<HTMLElement>('[data-drawings]')!
-  const images: {file:string;alt:string}[]=JSON.parse(figure.dataset.drawings!)
+  const images: {file:string;alt:string;srcset:string}[]=JSON.parse(figure.dataset.drawings!)
   const controls=figure.querySelector<HTMLElement>('.controls')!
   const img=figure.querySelector('img')!
   const out=controls.querySelector('span')!
@@ -38,6 +40,7 @@ const t=text(lang)
   function show(delta:number){
     index=(index+delta+images.length)%images.length
     const item=images[index]
+    img.srcset=item.srcset
     img.src='/art/'+item.file
     img.alt=item.alt
     out.textContent=(index+1)+' / '+images.length

@@ -4,27 +4,22 @@ import Landing from '../components/Landing.astro'
 import Detail from '../components/Detail.astro'
 import Nav from '../components/Nav.astro'
 import Footer from '../components/Footer.astro'
-import {home,projects,sheets,text,type Language,type Project,type Sheet} from '../catalog'
+import {home,portfolio,type Language,type Project,type Sheet} from '../catalog'
+import {snippet} from '../search'
 import routes from '../redirects.json'
 interface Props {lang:Language; path:string; item?:Project|Sheet; redirect?:string}
 export function getStaticPaths(){
   const aliases=Object.entries(routes).map(([path,dest])=>({params:{path},props:{redirect:"/"+dest}}))
-  const pages=(['es','en'] as const).flatMap(lang=>{
-    const page=(path:string,item?:Project|Sheet)=>({
-      params:{path:(home(lang)+path).slice(1,-1)||undefined},
-      props:{lang,path,item}
-    })
-    return [page(''),...projects(lang).map(w=>page('work/'+w.id+'/',w)),...sheets(lang).map(w=>page('p/'+w.id+'/',w))]
-  })
+  const pages=(['es','en'] as const).flatMap(lang => portfolio(lang).map(props=>({
+    params:{path:(home(lang)+props.path).slice(1,-1)||undefined}, props
+  })))
   return [...pages,...aliases]
 }
 const {path,item,lang,redirect}=Astro.props
 if(redirect) return Astro.redirect(redirect,301)
-const t=text(lang)
-const title=item?item.title+' · Pinsky Three':t('Pinsky Three · Bregy Malpartida, artista computacional en Lima','Pinsky Three · Bregy Malpartida, computational artist in Lima')
-const description=item ? 'line' in item ? item.line : item.description : t('Dibujos, sistemas en movimiento y obra en papel de Bregy Malpartida. Pinsky Studio, Lima, Perú.', 'Drawings, moving systems and works on paper by Bregy Malpartida. Pinsky Studio, Lima, Peru.')
+const {title,description}=snippet(lang,item)
 ---
-<Frame {lang} {title} {description} {path} cover={item&&'images' in item?item.images[0].file:item?'pinsky.png':undefined}>
+<Frame {lang} {title} {description} {path} {item}>
   {item ? <><Nav {lang} {path}/><Detail {lang} {item}/></> : <Landing {lang}/>}
   <Footer {lang} subject={item?.title}/>
 </Frame>

@@ -1,12 +1,14 @@
 ---
-import {projects,sheets,text,home,github,type Language} from '../catalog'
+import {projects,sheets,text,home,github,mail,type Language} from '../catalog'
 import Cover from './Cover.astro'
+import { preview, poster } from '../previews'
 interface Props {lang:Language}
 const {lang}=Astro.props
 const t=text(lang)
 const [hilbert,cyclic,tile,deform,llm]=projects(lang)
 const features=[cyclic,tile,deform,llm,hilbert]
 const base=home(lang)
+const videoPoster=await poster(cyclic.images[0].file)
 ---
 <main id="main">
   <Cover lang={lang} work={hilbert} />
@@ -16,15 +18,17 @@ const base=home(lang)
       <a href="#paper">{t('Obra en papel','Works on paper')} ↓</a>
     </div>
     <div class="works">
-      {features.map((work,i)=>{
+      {features.map(async (work,i)=>{
         const image=work.images[work===hilbert?8:0]
         const href=base+'work/'+work.id+'/'
         return <article id={work.id} class={'piece '+work.id} data-enter>
           <h3><a href={href} translate="no">{work.title} ↗</a> <span>2024</span></h3>
           {work===cyclic ?
-            <video width="512" height="512" playsinline muted loop controls preload="none" poster={'/art/'+image.file} src={'/art/'+work.video} aria-label={image.alt} />
+            <video width="512" height="512" playsinline muted loop controls preload="none" poster={videoPoster} src={'/art/'+work.video} aria-label={image.alt} />
           : <a class="preview" href={href}>
-              <img src={'/art/'+image.file} alt={image.alt} width={work===llm?720:1440} height={work===deform?1800:work===tile?1435:work===llm?720:1440} loading="lazy" />
+              <img src={'/art/'+image.file} alt={image.alt} srcset={await preview(image.file)}
+                sizes={work===deform?'(max-width:720px) 94vw, 65vw':'(max-width:720px) 88vw, 40vw'}
+                width={work===llm?720:1440} height={work===deform?1800:work===tile?1435:work===llm?720:1440} loading="lazy" />
             </a>}
           <p>{work.line}</p>
           {i===0 && <a class="more" href={href}>{t('Ver la pieza y el código','View the work and code')} ↗</a>}
@@ -36,10 +40,13 @@ const base=home(lang)
   <section id="paper" class="paper">
     <div data-enter>
       <h2 translate="no">Conformal Twist Mapping</h2>
-      <p>{t('Tres dibujos de 2025. Tinta pigmentada de archivo sobre papel de 290 g. Cada hoja mide 50 × 50 cm.', 'Three drawings from 2025. Archival pigment ink on 290 g paper. Each sheet measures 50 × 50 cm.')}</p>
+      <p>{t('En 2025 tracé estos tres dibujos con un plóter y tinta pigmentada de archivo. Cada hoja de papel de 290 g mide 50 × 50 cm.', 'I made these three drawings in 2025 with a pen plotter and archival pigment ink. Each sheet of 290 g paper measures 50 × 50 cm.')}</p>
       <div class="sheet-links">
         {sheets(lang).map(w=><a href={base+'p/'+w.id+'/'}>{t('Ficha de obra','Work record')} ({w.number}) <span aria-hidden="true">↗</span></a>)}
       </div>
+      <a class="paper-inquiry" href={mail('Conformal Twist Mapping / '+t('Fotos y disponibilidad','Photos and availability'))}>
+        {t('Consultar fotos y disponibilidad', 'Ask for photos and availability')} ↗
+      </a>
     </div>
     <figure data-enter>
       <img src="/art/axioms.svg" alt={t('Ensayo de líneas blancas trazadas por el motor Axioms','White line study drawn by the Axioms engine')} width="1800" height="1800" loading="lazy"/>
@@ -49,7 +56,7 @@ const base=home(lang)
   <section id="artist" class="artist">
     <h2 data-enter>{t('Artista','Artist')}</h2>
     <div data-enter>
-      <p>{t('Firmo como Pinsky Three. En Pinsky Studio, mi taller en Lima, una pregunta suele empezar en el cuaderno y terminar en una máquina que construyo para dibujar.', 'I sign my work Pinsky Three. At Pinsky Studio in Lima, a question often starts in a sketchbook and ends in a machine I build to draw.')}</p>
+      <p>{t('Soy Bregy Malpartida y firmo mis obras como Pinsky Three. En Pinsky Studio, mi taller en Lima, Perú, hago arte generativo. Una pregunta suele empezar en el cuaderno y terminar en una máquina que construyo para dibujar.', 'I’m Bregy Malpartida and I sign my work Pinsky Three. I make generative art at Pinsky Studio, my workshop in Lima, Peru. A question often starts in a sketchbook and ends in a machine I build to draw.')}</p>
       <p>{t('Cuando una curva pasa del código al papel, la tinta se acumula en las esquinas. Me quedo mirando esos pequeños cambios. Son los que me hacen volver al cuaderno.', 'When a curve moves from code to paper, ink pools at the corners. I keep looking at those small changes. They’re what take me back to the sketchbook.')}</p>
     </div>
     <h3 data-enter>{t('Herramientas','Tools')}</h3>

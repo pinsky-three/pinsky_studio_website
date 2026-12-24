@@ -16,7 +16,8 @@ npm run preview
 
 - `src/relaunch/catalog.ts` contains the projects, artwork records, bilingual descriptions and contact details. Keep existing artwork IDs stable because the printed QR codes link to these paths.
 - `src/relaunch/pages` contains the active routes. Astro's `srcDir` selects this tree. The older components and pages in `src` are retained for reference.
-- `public/art` holds the selected images and video files.
+- `public/art` holds the original images and videos. The homepage uses responsive WebP previews generated during the build.
+- `src/relaunch/search.ts` supplies localized metadata and structured data. The sitemap uses the same portfolio entries as the page generator. Include the original publication time and duration for each video.
 - `src/relaunch/redirects.json` maps legacy URLs to their current destinations. Astro creates static fallback pages. The production container generates HTTP 301 rules from the same map.
 
 ## Deployment

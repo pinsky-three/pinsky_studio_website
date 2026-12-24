@@ -23,4 +23,6 @@ for (const prefix of ['/p/', '/en/p/']) {
   }
 }
 await redirect('/en?drawing=5', '/en/?drawing=5')
+await redirect('/index.html?gclid=demo', '/?gclid=demo')
+await redirect('/en/work/hilbert/index.html', '/en/work/hilbert/')
 console.log('Legacy redirects, campaign parameters, artwork IDs and English URL passed on ' + server)

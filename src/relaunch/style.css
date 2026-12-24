@@ -80,6 +80,7 @@ nav a,.foot-links a,.more,.pair>a{display:inline-flex;align-items:center;min-hei
 .paper,.artist{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6vw}
 .paper p{max-width:36ch;margin:32px 0 42px}
 .paper img,.detail figure img{background:#000}
+.paper-inquiry{display:inline-flex;align-items:center;min-height:46px;margin-top:20px;text-decoration:underline}
 .sheet-links{max-width:26em}
 .sheet-links a{min-height:48px}
 .artist{align-items:start;grid-template-columns:1fr 2fr;row-gap:70px}
