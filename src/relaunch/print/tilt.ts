@@ -24,7 +24,7 @@ export function setupTilt(button:HTMLButtonElement, status:HTMLElement, stage:HT
   const label=button.querySelector('span')!
   const original=label.textContent
   let reference:Axes|undefined
-  let active=false,visible=true,request=0,timeout=0,frame=0
+  let active=false,visible=true,request=0,timeout=0,frame=0,notice=0
   let x=0,y=0,toX=0,toY=0,last=0
 
   function update(now:number){
@@ -75,7 +75,9 @@ export function setupTilt(button:HTMLButtonElement, status:HTMLElement, stage:HT
     button.setAttribute('aria-pressed','false')
     button.removeAttribute('aria-busy')
     label.textContent=original
+    clearTimeout(notice)
     status.textContent=message
+    if(message)notice=window.setTimeout(()=>{status.textContent=''},6000)
   }
   function listen(){
     window.addEventListener('deviceorientation',orient)

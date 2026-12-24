@@ -4,6 +4,7 @@ import {home,mail,text,type Language} from '../catalog'
 import type {gridSeries} from '../print/series'
 import {preview} from '../previews'
 import '../print/viewer.css'
+import '../print/controls.css'
 interface Props {lang:Language; item:ReturnType<typeof gridSeries>}
 const {item,lang}=Astro.props
 const t=text(lang)
@@ -30,7 +31,12 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
     <figure class="proof">
       <div class="proof-stage">
         <img src={first.proof} alt={first.alt} width="1280" height="1280" fetchpriority="high" draggable="false" />
-        <canvas hidden tabindex="0" aria-label={t('Vista 3D. Gira con las flechas, pulsa + para ampliar o 0 para restablecer.','3D view. Rotate with the arrow keys, press + for detail or 0 to reset.')} aria-describedby="print-name"></canvas>
+        <canvas hidden tabindex="0" aria-label={t('Vista 3D. Pulsa Intro para ampliar el visor o alternar los controles. Gira con las flechas, pulsa + para acercar o 0 para restablecer.','3D view. Press Enter to expand or toggle controls. Rotate with the arrow keys, press + to zoom or 0 to reset.')} aria-describedby="print-name"></canvas>
+        <div class="proof-pages" role="group" aria-label={t('Cambiar dibujo','Switch drawing')}>
+          <button type="button" aria-label={t('Dibujo anterior','Previous drawing')}><Icon name="prev"/></button>
+          <span aria-live="polite" aria-atomic="true">1 / {prints.length}</span>
+          <button type="button" aria-label={t('Dibujo siguiente','Next drawing')}><Icon name="next"/></button>
+        </div>
         <button class="proof-expand" hidden aria-label={t('Ampliar visor','Expand viewer')} data-close={t('Cerrar','Close')}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><path d="M4 4l16 16M4 20L20 4"/>
@@ -42,14 +48,25 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
           <span class="proof-hint" data-move={t('Arrastra para recorrer','Drag to pan')}>{drag}</span>
           <button class="proof-tilt" hidden type="button" aria-pressed="false"
             data-stop={t('Detener','Stop')}
-            data-denied={t('No hay permiso para usar el movimiento. Amplía la vista para girar con el dedo.','Motion permission denied. Expand the view to rotate by touch.')}
-            data-unavailable={t('Movimiento no disponible. Amplía la vista para girar con el dedo.','Motion unavailable. Expand the view to rotate by touch.')}>
+            data-denied={t('Sin permiso de movimiento. Arrastra para girar.','Motion permission denied. Drag to rotate.')}
+            data-unavailable={t('Movimiento no disponible. Arrastra para girar.','Motion unavailable. Drag to rotate.')}>
             <Icon name="tilt"/><span>{t('Inclinar','Tilt')}</span>
           </button>
-          <button class="proof-detail" aria-pressed="false"><Icon name="zoom"/>{t('Detalle','Detail')}</button>
-          <label>{t('Luz','Light')} <input name="sun" type="range" min="-20" max="315" value="72" /></label>
-          <button class="proof-reset" title={reset} aria-label={reset}><Icon name="reset"/></button>
+          <button type="button" class="proof-detail" aria-pressed="false">
+            <Icon name="zoom"/><span>{t('Acercar','Zoom in')}</span><span>{t('Ver todo','Fit print')}</span>
+          </button>
+          <button type="button" class="proof-light" aria-expanded="false" aria-controls="light-control">
+            <Icon name="sun"/><span>{t('Luz','Light')}</span>
+          </button>
+          <label id="light-control">
+            <span>{t('Dirección de la luz','Light direction')}</span>
+            <input name="sun" type="range" min="-20" max="315" value="72" />
+          </label>
+          <button type="button" class="proof-reset" title={reset} aria-label={reset}>
+            <Icon name="reset"/><span>{t('Reiniciar','Reset')}</span>
+          </button>
         </div>
+        <span class="proof-instructions" id="viewer-help">{t('Toca el dibujo para ocultar o mostrar los controles. Toca dos veces o usa dos dedos para acercar.','Tap the print to hide or show controls. Double tap or pinch to zoom.')}</span>
         <span class="motion-status" role="status"></span>
       </figcaption>
     </figure>

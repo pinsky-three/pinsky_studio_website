@@ -15,31 +15,11 @@
 .proof-stage canvas{cursor:grab;touch-action:pan-y pinch-zoom}
 .proof-stage canvas:active{cursor:grabbing}
 .proof-stage canvas:focus-visible{outline-color:var(--ink);outline-offset:-5px}
-dialog .proof-stage canvas{touch-action:none}
-.proof-expand{position:absolute;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;color:white;background:#10100f9c;border-radius:2px}
-.proof-expand:hover{background:var(--ink)}
-.print-view .proof-expand path+path,dialog .proof-expand path:first-child{display:none}
-.proof-stage:has(canvas[hidden]){background:var(--ink)}
-.proof figcaption,.proof-tools,.proof-tools label,.print-index,.print-actions,.print-nav{display:flex;align-items:center}
-.proof figcaption,.proof-tools,.print-index,.print-actions{justify-content:space-between}
-.proof figcaption{font-size:clamp(14px,1.14vw,18px);flex-wrap:wrap;min-height:56px}
-.proof-tools{flex:1;gap:1em}
-.proof-hint{color:var(--grey)}
-.proof-tools label{gap:.55em}
-.proof-tools input{accent-color:var(--paper);width:clamp(66px,7vw,160px);height:44px;margin:0;cursor:ew-resize}
-.proof-detail,.proof-reset,.flat-art,.print-nav button,.print-share{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-.proof-reset,.print-nav button{width:44px}
-.proof-detail,.proof-tilt{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-.proof-detail[aria-pressed=true] .glyph path+path{display:none}
-.proof-tilt[aria-pressed=true] span{text-decoration:underline;text-underline-offset:4px}
-.proof-tilt[aria-busy=true]{opacity:.68}
-.motion-status:not(:empty){flex-basis:100%;padding-bottom:.6em;color:var(--grey)}
+.print-index,.print-actions,.print-nav{display:flex;align-items:center}
+.print-index,.print-actions{justify-content:space-between}
+.flat-art,.print-nav button,.print-share{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.print-nav button{width:44px}
 .proof-link a{text-decoration:underline}
-.print-room dialog{margin:auto;padding:var(--pad);border:none;background:var(--ink);color:var(--paper);width:100%;max-width:100%;max-height:100dvh}
-.print-room dialog::backdrop{background:var(--ink)}
-body:has(.print-room dialog[open]){overflow:hidden}
-dialog .proof-stage{aspect-ratio:auto;width:100%;height:calc(100dvh - var(--pad) * 2 - 58px);min-height:0}
-dialog .proof figcaption{max-width:860px;margin:auto}
 .print-selection{grid-area:selection;margin:clamp(22px,3vw,70px) 0 0}
 .print-index{margin-bottom:14px;min-height:44px}
 .print-index h2{font-weight:400;font-size:clamp(18px,1.5vw,28px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -68,12 +48,6 @@ dialog .proof figcaption{max-width:860px;margin:auto}
   .print-heading p{margin-top:8px;font-size:14px}
   .print-view{position:static}
   .print-view .proof-stage{height:auto;aspect-ratio:1;min-height:0}
-  .proof figcaption{min-height:48px}
-  .proof-tools{gap:4px}
-  .proof-expand{right:7px;top:7px}
-  .proof-tools{min-width:100%}
-  .proof-tools label{gap:5px}
-  .proof-tools input{width:clamp(58px,18vw,110px)}
   .print-selection{margin-top:3px}
   .print-index{margin:0 0 9px}
   .print-thumbs{gap:14px}
@@ -83,12 +57,8 @@ dialog .proof figcaption{max-width:860px;margin:auto}
   .print-selection .action{padding:0 17px;gap:12px}
 }
 @media(max-width:370px){
-  .proof figcaption,.print-heading p{font-size:12.5px}
   .print-share,.print-selection .action{font-size:14px}
   .print-selection .action{gap:5px;padding:0 13px}
-  .proof-tools input{width:54px}
-  .proof-tools{gap:1px}
-  .proof-tools button{gap:3px}
   .proof-link{gap:6px}
 }
 .proof-link{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--grey);font-size:15px;margin-top:13px}

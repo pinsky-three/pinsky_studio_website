@@ -1,0 +1,98 @@
+.proof{
+  --panel:rgb(16 16 15 / .92);
+  --left:max(12px,env(safe-area-inset-left));
+  --right:max(12px,env(safe-area-inset-right));
+  --top:max(12px,env(safe-area-inset-top));
+  --foot:env(safe-area-inset-bottom,0px);
+  position:relative;isolation:isolate;user-select:none;-webkit-user-select:none;
+}
+.proof-stage:has(canvas[hidden]){background:var(--ink)}
+.proof button{display:flex;align-items:center;justify-content:center;min-width:46px;min-height:46px;gap:6px}
+.proof button:hover{text-decoration:none}
+.proof button:active{opacity:.66}
+.proof button:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.proof-expand,.proof-pages{position:absolute;top:10px;background:var(--panel);color:white;border-radius:3px}
+.proof-expand{right:10px}
+.print-view .proof-pages,.print-view .proof-expand path+path,dialog .proof-expand path:first-child{display:none}
+.proof-instructions{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.proof figcaption{position:relative;font-size:clamp(14px,1.1vw,18px);color:white}
+.proof-tools{display:flex;justify-content:space-between;align-items:stretch}
+.proof-tools button{flex:1;flex-direction:column;gap:4px;min-height:66px;padding:6px 2px;font-size:13px;letter-spacing:-.01em;line-height:1.18}
+.proof-tools .glyph{width:23px;height:23px}
+.proof-detail[aria-pressed=true] path+path,
+.proof-detail[aria-pressed=true] span:first-of-type,
+.proof-detail[aria-pressed=false] span:last-of-type{display:none}
+.proof-tilt[aria-busy=true]{opacity:.68}
+.proof-tools button[aria-pressed=true],.proof-light[aria-expanded=true]{background:var(--paper);color:var(--ink)}
+.proof-hint{display:none;color:var(--grey)}
+.proof-tools label{
+  display:none;position:absolute;bottom:100%;left:0;right:0;
+  min-height:58px;gap:14px;align-items:center;
+  padding-inline:var(--left) var(--right);background:var(--panel);
+  white-space:nowrap;font-size:14px
+}
+.proof-light[aria-expanded=true]+label{display:flex}
+.proof-tools input{margin:0;min-width:0;flex:1;height:48px;accent-color:white;cursor:ew-resize;touch-action:pan-y}
+.motion-status:not(:empty){display:block;padding:10px 12px;font-size:14px}
+@media(hover:hover){
+  .proof-tools button:hover,.proof-pages button:hover,.proof-expand:hover{background:white;color:var(--ink)}
+}
+@media(min-width:1050px) and (pointer:fine){
+  .print-view .proof-tools{align-items:center;gap:12px;min-height:60px}
+  .print-view .proof-tools button{flex:none;flex-direction:row;min-height:46px;font-size:inherit;padding-inline:8px;gap:.4em}
+  .print-view .proof-reset span,.print-view .proof-light{display:none}
+  .print-view .proof-tools label{display:flex;gap:10px;position:static;padding:0;background:none;font-size:inherit}
+  .print-view .proof-tools input{width:clamp(105px,10vw,200px)}
+}
+@media(min-width:1330px) and (pointer:fine){
+  .print-view .proof-hint{display:block}
+}
+
+/* The canvas spans the visual area. Keep only the interactive elements inset. */
+.print-room dialog{
+  position:fixed;inset:0;margin:0;border:0;padding:0;background:var(--ink);color:white;
+  width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
+  overflow:hidden;overscroll-behavior:contain
+}
+.print-room dialog::backdrop{background:var(--ink)}
+html:has(.print-room dialog[open]),body:has(.print-room dialog[open]){overflow:hidden;overscroll-behavior:none}
+dialog .proof,dialog .proof-stage{width:100%;height:100%;min-height:0;aspect-ratio:auto}
+dialog .proof-stage{touch-action:none}
+dialog .proof-stage canvas{touch-action:none}
+dialog .proof-tools input{touch-action:none}
+dialog .proof-expand{top:var(--top);right:var(--right)}
+dialog .proof-pages{display:flex;align-items:center;top:var(--top);left:var(--left);font-size:16px}
+.proof-pages span{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+dialog .proof figcaption{
+  position:absolute;inset:auto 0 0;padding:0 env(safe-area-inset-right) var(--foot) env(safe-area-inset-left);
+  background:var(--panel)
+}
+dialog .proof-tools{max-width:580px;margin:auto}
+dialog .proof-tools label{max-width:580px;margin:auto}
+dialog .motion-status:not(:empty){position:absolute;inset:auto var(--right) calc(100% + 8px) var(--left);max-width:520px;margin:auto;background:var(--panel)}
+dialog .proof-tools:has(.proof-light[aria-expanded=true])~.motion-status{display:none}
+dialog .quiet :is(.proof-expand,.proof-pages,figcaption){visibility:hidden;pointer-events:none}
+dialog .quiet canvas:focus-visible{outline:none}
+dialog .proof:fullscreen{background:var(--ink)}
+@media(min-aspect-ratio: 5/4) and (min-width:490px) and (min-height:280px){
+  dialog .proof figcaption{
+    inset:calc(var(--top) + 54px) var(--right) max(10px,var(--foot)) auto;
+    width:76px;height:max-content;
+    padding:0;margin-block:auto;border-radius:3px
+  }
+  dialog .proof-expand{width:76px}
+  dialog .proof-tools{
+    flex-direction:column;
+    max-height:calc(100vh - var(--top) - max(10px,var(--foot)) - 54px);
+    max-height:calc(100dvh - var(--top) - max(10px,var(--foot)) - 54px)
+  }
+  dialog .proof-tools button{flex:1 1 68px;min-height:46px}
+  dialog .proof-tools label{
+    inset:auto calc(100% + 8px) 0 auto;width:min(400px,calc(100vw - 140px));border-radius:3px;
+    padding-inline:16px
+  }
+  dialog .motion-status:not(:empty){inset:auto calc(100% + 8px) 0 auto;width:min(360px,calc(100vw - 140px))}
+}
+@media(max-height:305px) and (orientation:landscape){
+  dialog .proof-tools button span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+}

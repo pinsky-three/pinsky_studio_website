@@ -1,3 +1,4 @@
+import {gestures,onPaper} from './gestures'
 import {setupTilt} from './tilt'
 import type {Camera,renderer} from './renderer'
 
@@ -12,8 +13,11 @@ function mount(room:HTMLElement) {
   const nav=get('.print-nav'), name=get('#print-name'), buy=get<HTMLAnchorElement>('[data-buy]')
   const flat=get<HTMLAnchorElement>('.flat-art'), share=get('button.print-share')
   const link=get<HTMLInputElement>('.print-url'), expand=get('button.proof-expand')
-  const tools=get('.proof-tools'), detail=get('.proof-detail'), hint=get('.proof-hint')
+  const tools=get('.proof-tools'), caption=get('.proof figcaption')
+  const detail=get('.proof-detail'), hint=get('.proof-hint')
   const sun=get<HTMLInputElement>('input[type=range]')
+  const light=get<HTMLButtonElement>('.proof-light'),pages=get('.proof-pages')
+  const counter=get('.proof-pages span')
   const compare=get('.compare-print')
   const dragHint=hint.textContent, shareText=share.textContent
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -41,6 +45,8 @@ function mount(room:HTMLElement) {
       else a.removeAttribute('aria-current')
     }
     name.textContent=choice.getAttribute('aria-label')
+    counter.textContent=(i+1)+' / '+choices.length
+    counter.setAttribute('aria-label',name.textContent!)
     buy.href=choice.dataset.order!
     flat.href=choice.href
     poster.src=choice.dataset.proof!
@@ -61,8 +67,10 @@ function mount(room:HTMLElement) {
 
   nav.hidden=share.hidden=false
   const step=(offset:number)=>select((index+offset+choices.length)%choices.length)
-  nav.firstElementChild!.addEventListener('click',()=>step(-1))
-  nav.lastElementChild!.addEventListener('click',()=>step(1))
+  for(const group of [nav,pages]){
+    group.firstElementChild!.addEventListener('click',()=>step(-1))
+    group.lastElementChild!.addEventListener('click',()=>step(1))
+  }
   choices.forEach((a,i)=>{
     a.addEventListener('click',e=>{
       if(e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)return
@@ -94,20 +102,53 @@ function mount(room:HTMLElement) {
   select(index,false)
 
   const openLabel=expand.getAttribute('aria-label')!
+  const setLight=(open:boolean)=>light.setAttribute('aria-expanded',String(open))
+  light.addEventListener('click',()=>{
+    const open=light.getAttribute('aria-expanded')!=='true'
+    setLight(open)
+    if(open)sun.focus({preventScroll:true})
+  })
+  proof.addEventListener('click',event=>{
+    const el=event.target as Element
+    if(modal.open && el===canvas)return
+    if(!el.closest('#light-control,.proof-light'))setLight(false)
+  })
+  proof.addEventListener('keydown',event=>{
+    proof.classList.remove('quiet')
+    if(event.key==='Escape' && light.getAttribute('aria-expanded')==='true'){
+      event.preventDefault()
+      setLight(false)
+      light.focus({preventScroll:true})
+    }
+  })
   if(typeof modal.showModal==='function')expand.hidden=false
   expand.addEventListener('click',()=>{
     if(modal.open){modal.close();return}
     container.style.height=proof.offsetHeight+'px'
     modal.append(proof)
     expand.setAttribute('aria-label',expand.dataset.close!)
+    canvas.setAttribute('aria-describedby','viewer-help')
     modal.showModal()
     expand.focus({preventScroll:true})
+    // On phones the dialog also works in browsers that reserve their own controls.
+    if(navigator.maxTouchPoints && document.fullscreenEnabled && proof.requestFullscreen){
+      proof.requestFullscreen({navigationUI:'hide'}).catch(()=>{})
+    }
+  })
+  document.addEventListener('fullscreenchange',()=>{
+    if(modal.open && !document.fullscreenElement)modal.close()
   })
   modal.addEventListener('close',()=>{
+    if(document.fullscreenElement===proof)document.exitFullscreen().catch(()=>{})
+    clearGestures()
+    proof.classList.remove('quiet')
+    setLight(false)
+    canvas.setAttribute('aria-describedby','print-name')
     container.append(proof)
     container.style.height=''
     expand.setAttribute('aria-label',openLabel)
     expand.focus({preventScroll:true})
+    paint()
   })
 
   function fallback(){
@@ -116,19 +157,37 @@ function mount(room:HTMLElement) {
     engine=null
     cancelAnimationFrame(pending)
     tilt?.stop()
+    proof.classList.remove('quiet')
     compare.hidden=canvas.hidden=tools.hidden=true
   }
-  function paint(moving=false){
-    if(!ready || !engine)return
-    // The wider diagonal view fits a little closer in a tall, expanded viewer.
-    const fit=modal.open?clamp(canvas.clientHeight/canvas.clientWidth,1,1.18):1
-    const angle={
+  function fit(){
+    if(!modal.open)return 1
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    if(!w || !h)return 1
+    // Center the entire sheet between the controls. Tapping to hide them
+    // shouldn't change the size of the drawing under the visitor's fingers.
+    const rail=tools.offsetHeight>tools.offsetWidth
+    const areaWidth=rail?w-2*(w-caption.offsetLeft):w
+    const areaHeight=rail?h:h-2*caption.offsetHeight
+    return clamp(Math.min(areaWidth*1.33,areaHeight*1.11)/Math.min(w,h),.7,1.33)
+  }
+  function view(base=fit()):Camera{
+    return {
       ...camera,
-      zoom:Math.max(fit,camera.zoom),
+      zoom:Math.min(5.5,base+camera.zoom-1),
       yaw:clamp(camera.yaw+tiltX*1.28,-.9,.9),
       pitch:clamp(camera.pitch+tiltY,-.64,1.01)
     }
-    engine.draw(angle,moving)
+  }
+  let dragFrame=0
+  function paint(moving=false){
+    cancelAnimationFrame(dragFrame)
+    dragFrame=0
+    if(ready && engine)engine.draw(view(),moving)
+  }
+  // Two fingers can produce several pointer events in a single display frame.
+  function paintDrag(){
+    if(!dragFrame)dragFrame=requestAnimationFrame(()=>paint(true))
   }
   async function loadPaper(i:number){
     const ticket=++version
@@ -174,14 +233,18 @@ function mount(room:HTMLElement) {
     }
     pending=requestAnimationFrame(tick)
   }
+  function macro(enabled:boolean){
+    if(canvas.classList.contains('macro')===enabled)return
+    canvas.classList.toggle('macro',enabled)
+    detail.setAttribute('aria-pressed',String(enabled))
+    hint.textContent=enabled?hint.dataset.move!:dragHint
+  }
   function zoom(enabled:boolean,reset=false,front=false){
     const light=reset?rest.sun:Number(sun.value)/100
     sun.value=String(Math.round(light*100))
-    canvas.classList.toggle('macro',enabled)
+    macro(enabled)
     if(front)tilt?.stop()
     else if(reset)tilt?.recenter()
-    detail.setAttribute('aria-pressed',String(enabled))
-    hint.textContent=enabled?hint.dataset.move!:dragHint
     if(front)animate({...rest,front:1,yaw:0,pitch:0})
     else animate(enabled?{zoom:3.25,pitch:.72,yaw:.28,x:0,y:.085,sun:light,front:0}:{...rest,sun:light})
   }
@@ -210,41 +273,56 @@ function mount(room:HTMLElement) {
       camera.yaw=clamp(camera.yaw-dx*2.7,-.9,.9)
       camera.pitch=clamp(camera.pitch+dy*2.5,-.64,1.01)
     }
-    paint(moving)
+    if(moving)paintDrag()
+    else paint()
   }
-  // Inline, the browser always owns vertical scroll and pinch zoom. Only
-  // commit a deliberate sideways gesture to the camera. The dialog is free orbit.
-  let pointer=-1,x=0,y=0,sideways=false,deciding=false
-  function release(){
-    if(pointer===-1)return
-    pointer=-1
-    paint()
-  }
-  canvas.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary){release();return}
-    if(e.button!==0)return
-    x=e.clientX;y=e.clientY;pointer=e.pointerId
-    sideways=deciding=e.pointerType==='touch'&&!modal.open
-    if(!deciding)canvas.setPointerCapture(pointer)
-  })
-  canvas.addEventListener('pointermove',e=>{
-    if(pointer!==e.pointerId)return
-    const dx=e.clientX-x, dy=e.clientY-y
-    if(deciding){
-      if(Math.hypot(dx,dy)<12)return
-      if(Math.abs(dx)<1.7*Math.abs(dy)){release();return}
-      deciding=false
-      canvas.setPointerCapture(pointer)
+  const clearGestures=gestures(canvas,{
+    expanded:()=>modal.open,
+    expand:()=>{if(!expand.hidden)expand.click()},
+    zoomed:()=>canvas.classList.contains('macro'),
+    move:(dx,dy)=>move(dx,dy,true),
+    end:()=>paint(),
+    tap(){
+      if(!modal.open)return
+      if(light.getAttribute('aria-expanded')==='true'){setLight(false);return}
+      if(proof.classList.toggle('quiet'))canvas.focus({preventScroll:true})
+    },
+    doubleTap(point){
+      if(!modal.open)return
+      if(canvas.classList.contains('macro')){zoom(false);return}
+      const p=onPaper(point,canvas.getBoundingClientRect(),view())
+      macro(true)
+      animate({zoom:3.25,x:clamp(camera.x+p.x,-.31,.31),y:clamp(camera.y+p.y,-.44,.44)})
+    },
+    pinch(from,to,ratio){
+      cancelAnimationFrame(pending)
+      const rect=canvas.getBoundingClientRect()
+      const min=fit()
+      const before=view(min)
+      const next=clamp(before.zoom*ratio,min,5.5)
+      if(next<=min){
+        camera.zoom=1
+        camera.x=camera.y=0
+        macro(false)
+      }else{
+        const a=onPaper(from,rect,before)
+        const b=onPaper(to,rect,{...before,zoom:next})
+        camera.zoom=1+next-min
+        camera.x=clamp(camera.x+a.x-b.x,-.31,.31)
+        camera.y=clamp(camera.y+a.y-b.y,-.44,.44)
+        macro(true)
+      }
+      paintDrag()
     }
-    const scale=Math.min(canvas.clientWidth,canvas.clientHeight)
-    move(dx/scale,sideways?0:dy/scale,true)
-    x=e.clientX;y=e.clientY
   })
-  for(const event of ['pointerup','pointercancel','lostpointercapture']){
-    canvas.addEventListener(event,release)
-  }
   canvas.addEventListener('keydown',e=>{
     switch(e.key){
+      case 'Enter':case ' ':
+        if(expand.hidden)return
+        if(modal.open)proof.classList.toggle('quiet')
+        else expand.click()
+        e.stopPropagation()
+        break
       case 'ArrowLeft':move(-.075,0);break
       case 'ArrowRight':move(.075,0);break
       case 'ArrowUp':move(0,-.075);break
