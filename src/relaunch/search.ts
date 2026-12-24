@@ -64,8 +64,11 @@ export function structuredData(canonical: URL, lang: Language, item?: Work) {
     graph.push({...page, mainEntity:{'@id':id}})
     if ('images' in item) {
       const images = item.images.map(image=>asset(image.file))
-      const project = {...work, image:images, dateCreated:'2024', sameAs:'https://www.instagram.com/p/'+item.shortcode+'/'}
-      graph.push(item.video ? {
+      const details = item.id==='grid-deformations'
+        ? {alternateName:'grid_deformations(4)',artworkSurface:t('Papel de algodón','Cotton paper'), artMedium:t('Impresión','Print')}
+        : {dateCreated:'2024', sameAs:'https://www.instagram.com/p/'+item.shortcode+'/'}
+      const project = {...work, image:images, ...details}
+      graph.push(item.video && 'uploaded' in item ? {
         ...project, '@type':'VideoObject', thumbnailUrl:images[0],
         uploadDate:item.uploaded, duration:item.duration, contentUrl:asset(item.video), encodingFormat:'video/mp4'
       } : {...project, '@type':'VisualArtwork', artist:creator, artform:item.medium})

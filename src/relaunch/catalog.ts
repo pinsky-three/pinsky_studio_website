@@ -1,3 +1,4 @@
+import {gridSeries} from './print/series'
 export type Language = 'es' | 'en'
 export const text = (lang: Language) => (es: string, en: string) => lang === 'es' ? es : en
 export const home = (lang: Language) => lang === 'es' ? '/' : '/en/'
@@ -72,6 +73,7 @@ export function projects(lang: Language) {
       note:t('Cada celda recibe la misma consigna. Para elegir un color, un modelo de lenguaje consulta la memoria de la celda y lo que ocurre a su alrededor. Este es el primer ensayo de una serie de diez.', 'Every cell receives the same instruction. To choose a colour, a language model consults the cell’s memory and what’s happening around it. This is the first of ten experiments.'),
       images:[{file:'llmca.jpg',alt:t('Una cuadrícula de píxeles de colores en movimiento','A changing grid of coloured pixels')}],repo:'llmca',video:'llmca.mp4', uploaded:'2024-11-22T19:32:04Z', duration:'PT27.833S',shortcode:'DCr3woTyOV-',
     },
+    gridSeries(t)
   ]
 }
 

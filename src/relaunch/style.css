@@ -210,3 +210,12 @@ footer p{max-width:32ch}
   .mask{clip-path:inset(-1em -1em calc(100% - .29em) -1em)}
   .detail-grid:has(figure) .images{order:2}
 }
+
+.grid-feature{display:grid;grid-template-columns:1fr 1.3fr;align-items:center;gap:6vw;margin:clamp(44px,6vw,100px) 0 var(--gap)}
+.grid-feature .preview{grid-column:2;grid-row:1}
+.grid-feature h3{font-size:var(--display);letter-spacing:-.05em}
+.grid-feature p{max-width:27ch;margin:1em 0;font-size:var(--lead);line-height:1.26}
+.grid-feature .more{text-decoration:underline}
+@media(max-width:720px){
+  .grid-feature{display:flex;flex-direction:column;gap:26px;align-items:flex-start;margin:26px 0 76px}
+}

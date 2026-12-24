@@ -101,3 +101,26 @@ for (const file of canonicalPages) {
   } else assert.equal(entity['@type'],'VisualArtwork')
 }
 console.log('Verified',listed.length,'canonical URLs and',descriptions.size,'localized artist and artwork graphs.')
+
+// Print numbers must map to the same art, static proof and inquiry in either language.
+for (const lang of ['/', '/en/']) {
+  const path=lang+'work/grid-deformations/'
+  const page=read(path+'index.html')
+  assert.ok(read(lang+'index.html').includes('href="'+path+'"'))
+  assert.ok(page.includes('= grid_deformations(4)') && page.includes('/art/grid-test-print.webp'))
+  const choices=[...page.matchAll(/<a [^>]*data-proof="[^"]+"[^>]*>/g)]
+  assert.equal(choices.length,4)
+  choices.forEach(([tag],i)=>{
+    const n=i+1
+    const link=origin+path+'?print='+n
+    assert.ok(tag.includes('data-url="'+link+'"'))
+    assert.ok(tag.includes('href="/art/grid-'+n+'.jpg"'))
+    assert.ok(tag.includes('data-proof="/art/proof-'+n+'.webp"'))
+    assert.ok(existsSync(root+'/art/proof-'+n+'.webp'))
+    const draft=new URL(tag.match(/data-order="([^"]+)"/)[1].replace(/&(?:amp|#38);/g,'&'))
+    assert.equal(draft.protocol,'mailto:')
+    assert.ok(draft.searchParams.get('subject').includes('grid_deformations(4)'))
+    assert.ok(draft.searchParams.get('body').includes(link))
+  })
+}
+console.log('Verified four print choices, links and email drafts in each language.')

@@ -5,7 +5,7 @@ import { preview, poster } from '../previews'
 interface Props {lang:Language}
 const {lang}=Astro.props
 const t=text(lang)
-const [hilbert,cyclic,tile,deform,llm]=projects(lang)
+const [hilbert,cyclic,tile,deform,llm,grid]=projects(lang)
 const features=[cyclic,tile,deform,llm,hilbert]
 const base=home(lang)
 const videoPoster=await poster(cyclic.images[0].file)
@@ -17,6 +17,16 @@ const videoPoster=await poster(cyclic.images[0].file)
       <h2>{t('Obra seleccionada','Selected work')}</h2>
       <a href="#paper">{t('Obra en papel','Works on paper')} ↓</a>
     </div>
+    <article class="grid-feature" data-enter>
+      <a class="preview" href={base+'work/grid-deformations/'}>
+        <img src="/art/proof-1.webp" alt={t('Vista 3D de una impresión azul y naranja sobre papel de algodón','3D preview of the blue and orange print on cotton paper')} width="1280" height="1280" loading="lazy" />
+      </a>
+      <div>
+        <h3 translate="no"><a href={base+'work/grid-deformations/'}>{grid.title} ↗</a></h3>
+        <p>{grid.line}</p>
+        <a class="more" href={base+'work/grid-deformations/'}>{t('Ver las cuatro impresiones en 3D','Explore all four prints in 3D')} ↗</a>
+      </div>
+    </article>
     <div class="works">
       {features.map(async (work,i)=>{
         const image=work.images[work===hilbert?8:0]

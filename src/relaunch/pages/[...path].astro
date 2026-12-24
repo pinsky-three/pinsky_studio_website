@@ -2,6 +2,7 @@
 import Frame from '../components/Frame.astro'
 import Landing from '../components/Landing.astro'
 import Detail from '../components/Detail.astro'
+import PrintRoom from '../components/PrintRoom.astro'
 import Nav from '../components/Nav.astro'
 import Footer from '../components/Footer.astro'
 import {home,portfolio,type Language,type Project,type Sheet} from '../catalog'
@@ -20,6 +21,6 @@ if(redirect) return Astro.redirect(redirect,301)
 const {title,description}=snippet(lang,item)
 ---
 <Frame {lang} {title} {description} {path} {item}>
-  {item ? <><Nav {lang} {path}/><Detail {lang} {item}/></> : <Landing {lang}/>}
+  {item ? <><Nav {lang} {path}/>{'observation' in item ? <PrintRoom {lang} {item}/> : <Detail {lang} {item}/>}</> : <Landing {lang}/>}
   <Footer {lang} subject={item?.title}/>
 </Frame>

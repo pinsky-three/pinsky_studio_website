@@ -1,0 +1,105 @@
+---
+import {home,mail,text,type Language} from '../catalog'
+import type {gridSeries} from '../print/series'
+import {preview} from '../previews'
+import '../print/viewer.css'
+interface Props {lang:Language; item:ReturnType<typeof gridSeries>}
+const {item,lang}=Astro.props
+const t=text(lang)
+const prints=await Promise.all(item.images.map(async (image,i)=>{
+  const label=t('Dibujo ','Drawing ')+(i+1)+' · '+image.name
+  const url=new URL(home(lang)+'work/'+item.id+'/?print='+(i+1),Astro.site).toString()
+  const subject='grid_deformations(4) / '+label
+  const body=t(
+    'Hola Bregy,\n\nMe interesa comprar la impresión '+label+' de Grid Deformations en papel de algodón. ¿Me cuentas qué tamaños tienes, el precio y cuánto costaría el envío?\n\nMi ciudad y país son ',
+    'Hi Bregy,\n\nI’d like to buy print '+label+' from Grid Deformations on cotton paper. What sizes are available, and how much would the print and shipping cost?\n\nMy city and country are '
+  )+'…\n\n'+url
+  return {...image,label,url,srcset:await preview(image.file),proof:'/art/proof-'+(i+1)+'.webp',order:mail(subject)+'&body='+encodeURIComponent(body)}
+}))
+const first=prints[0]
+const drag=t('Arrastra para girar','Drag to rotate')
+const reset=t('Restablecer vista y luz','Reset view and lighting')
+---
+<main id="main" class="print-room">
+  <header class="print-heading" data-enter>
+    <h1 translate="no">{item.title}</h1>
+    <p>{item.medium}<span> / </span><span translate="no">Bregy Malpartida</span></p>
+  </header>
+  <div class="print-view">
+    <figure class="proof">
+      <div class="proof-stage">
+        <img src={first.proof} alt={first.alt} width="1280" height="1280" fetchpriority="high" draggable="false" />
+        <canvas hidden tabindex="0" aria-label={t('Vista 3D. Gira con las flechas, pulsa + para ampliar o 0 para restablecer.','3D view. Rotate with the arrow keys, press + for detail or 0 to reset.')} aria-describedby="print-name"></canvas>
+        <button class="proof-expand" hidden aria-label={t('Ampliar visor','Expand viewer')} data-close={t('Cerrar','Close')}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><path d="M4 4l16 16M4 20L20 4"/>
+          </svg>
+        </button>
+      </div>
+      <figcaption>
+        <div class="proof-tools" hidden>
+          <span class="proof-hint" data-move={t('Arrastra para recorrer','Drag to pan')}>{drag}</span>
+          <button class="proof-detail" aria-pressed="false">{t('Detalle','Detail')}</button>
+          <label>{t('Luz','Light')} <input name="sun" type="range" min="-20" max="315" value="72" /></label>
+          <button class="proof-reset" title={reset} aria-label={reset}>↺</button>
+        </div>
+        <a class="flat-art" href={'/art/'+first.file} target="_blank" rel="noopener">{t('Ver dibujo','View drawing')} ↗</a>
+      </figcaption>
+    </figure>
+  </div>
+  <section class="print-selection" aria-label={t('Elegir impresión','Choose a print')}>
+    <div class="print-index">
+      <h2 id="print-name" aria-live="polite" aria-atomic="true">{first.label}</h2>
+      <div hidden class="print-nav">
+        <button aria-label={t('Anterior','Previous')}>←</button>
+        <button aria-label={t('Siguiente','Next')}>→</button>
+      </div>
+    </div>
+    <div class="print-thumbs" data-enter>
+      {prints.map((p,i)=>(
+        <a href={'/art/'+p.file} data-proof={p.proof} data-url={p.url} data-order={p.order}
+           aria-label={p.label} aria-current={i===0?'true':undefined}>
+          <img src={'/art/'+p.file} srcset={p.srcset} sizes="(max-width: 800px) 22vw, 120px" alt={p.alt} width="1080" height="1350" />
+        </a>
+      ))}
+    </div>
+    <div class="proof-link">
+      <span>{t('Simulación 3D','3D simulation')}<span class="gesture" hidden> · {t('Gira con el dedo','Drag to rotate')}</span></span>
+      <a href="#test-print">{t('Ver prueba en papel','See the test print')} ↓</a>
+    </div>
+    <div class="print-actions">
+      <a class="action" data-buy href={first.order}>{t('Pedir esta impresión','Order this print')} <span>↗</span></a>
+      <button class="print-share" data-copied={t('Enlace copiado','Link copied')} aria-live="polite" hidden>{t('Copiar enlace','Copy link')}</button>
+    </div>
+    <input class="print-url" name="link" type="url" autocomplete="off" aria-label={t('Enlace a la impresión','Print link')} readonly hidden />
+    <p>{t('Te confirmo el tamaño, el precio y el envío por correo.','I’ll confirm size, price and shipping by email.')}</p>
+  </section>
+  <article class="print-story">
+    <h2 translate="no" data-enter><code>{item.signature}</code></h2>
+    <p>{item.line} {item.note}</p>
+    <p>{item.observation} {item.question}</p>
+    <div class="print-details">
+      <a href="/art/detail-1.webp" data-enter>
+        <img src="/art/detail-1.webp" width="820" height="820" loading="lazy" alt={t('Detalle en 3D de la fila de cuadros naranjas del primer dibujo.','3D detail of the row of orange squares in the first drawing.')} />
+      </a>
+      <a href="/art/detail-3.webp" data-enter>
+        <img src="/art/detail-3.webp" width="820" height="820" loading="lazy" alt={t('Detalle en 3D del óvalo blanco del tercer dibujo.','3D detail of the white oval in the third drawing.')} />
+      </a>
+    </div>
+    <p id="test-print">{t('Hice una prueba del segundo dibujo en papel de algodón. De cerca, entre los cuadros rojos, se ve la textura del papel.','I made a test print of the second drawing on cotton paper. Up close, you can see the grain of the paper between the red squares.')}</p>
+    <figure class="print-photo" data-enter>
+      <a href="/art/grid-test-print.webp" target="_blank" rel="noopener">
+        <img src="/art/grid-test-print.webp" width="1170" height="2080" loading="lazy" alt={t('Fotografía de la impresión roja y negra sobre papel de algodón en una mesa de piedra.', 'Photograph of the red and black print on cotton paper on a stone tabletop.')} />
+      </a>
+      <figcaption>{t('Fotografía de la prueba en papel','Photograph of the test print')}
+        <button class="compare-print" hidden>{t('Comparar en 3D','Compare in 3D')} ↑</button>
+      </figcaption>
+    </figure>
+    <p class="print-note">{t('La vista 3D es una simulación. El color, la textura y los márgenes pueden variar en la impresión final.','The 3D view is a simulation. Colour, texture and margins may vary in the final print.')}</p>
+    <a class="more" href={home(lang)+'#work'}>← {t('Volver a la obra','Back to work')}</a>
+  </article>
+  <dialog aria-label={t('Vista de la impresión','Print view')}></dialog>
+</main>
+<script>
+  import '../print/controller'
+</script>
