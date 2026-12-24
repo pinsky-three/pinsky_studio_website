@@ -58,9 +58,9 @@ const reset=t('Restablecer vista','Reset view')
             <span><Icon name="frame"/>{t('Enmarcar','Frame')}</span>
             <span><Icon name="sheet"/>{t('Sin marco','Unframe')}</span>
           </button>
-          <a class="wall-entry" hidden href={first.viewer+'?wall=1'} aria-haspopup="dialog" aria-label={t('Ver en mi pared','View on my wall')}>
-            <Icon name="wall"/><span>{t('Mi pared','My wall')}</span>
-          </a>
+          <!-- Quick Look requires a single image inside the native AR link. -->
+          <a class="wall-entry" href={first.viewer+'?wall=1'} aria-label={t('Ver en AR','View in AR')}
+             title={t('Ver la impresión enmarcada en realidad aumentada','View the framed print in augmented reality')}><img class="glyph" src="/art/ar/view.svg" width="23" height="23" alt=""/></a>
           <button type="button" class="proof-reset" title={reset} aria-label={reset}>
             <Icon name="reset"/><span>{t('Reiniciar','Reset')}</span>
           </button>

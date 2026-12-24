@@ -146,9 +146,13 @@ for(let n=1;n<=4;n++){
   }
 }
 console.log('Checked four GLB and USDZ pairs for A3 sizing and matching textures.')
-function checkViewer(html,lang){
+function checkViewer(html,lang,n=1){
   const controls=html.match(/<div class="proof-tools"[^>]*>([\s\S]*?)<\/div>/)?.[1]
-  assert.ok(controls.includes('class="wall-entry"'))
+  const entry=controls.match(/<a class="wall-entry"[^>]*>.*?<\/a>/s)?.[0]
+  assert.ok(entry && !entry.includes('hidden'),'AR must be visible without choosing Frame')
+  assert.ok(entry.includes('aria-label="'+(lang==='/'?'Ver en AR':'View in AR')+'"'))
+  assert.ok(entry.includes('href="'+origin+lang+'3d/'+n+'/?wall=1"'))
+  assert.match(entry,/><img [^>]+><\/a>$/,'Quick Look needs a single image child')
   assert.ok(html.includes('id="wall-template"') && html.includes('class="action wall-launch"'))
   assert.ok(html.includes(lang==='/'?'29,7 × 42 cm':'29.7 × 42 cm'))
   assert.equal((controls.match(/<button /g)||[]).length,3)
@@ -181,7 +185,7 @@ for (const lang of ['/', '/en/']) {
     assert.ok(label.startsWith((lang==='/'?'Dibujo ':'Drawing ')+n+' · '))
     checkChat(chat,lang,viewer,label)
     const story=read(viewer+'index.html')
-    checkViewer(story,lang)
+    checkViewer(story,lang,n)
     assert.deepEqual(chatLinks(story),[chat,chat])
     if(n===1)assert.deepEqual(chatLinks(page),[chat,chat])
     assert.ok(story.includes('data-viewer-entry="'+n+'"'))

@@ -30,7 +30,7 @@ When checking mobile interactions, try a Story link such as `/3d/2/` and the inl
 
 ### View on my wall
 
-Choose **Frame** and then **My wall**, or open `/3d/2/?wall=1` or `/en/3d/2/?wall=1`. Each drawing has a dedicated link. Desktop visitors get a QR code, and Instagram visitors can copy the same link to Safari or Chrome. Only a tap on the AR action launches Quick Look or Scene Viewer. The site's WhatsApp order is for the cotton print.
+Choose **View in AR** directly from the tabletop or framed view to launch the selected framed print on supported phones. To share the wall preview, open `/3d/2/?wall=1` or `/en/3d/2/?wall=1`. Each drawing has a dedicated link. Desktop visitors get a QR code, and Instagram visitors can copy the same link to Safari or Chrome. Only a tap on the AR action launches Quick Look or Scene Viewer. The site's WhatsApp order is for the cotton print.
 
 A3 paper (29.7 × 42 cm) and the sample frame (40 × 52 cm) are provisional. Dimensions in `src/relaunch/print/mount.json` are millimeters. After changing dimensions, crop, grain or scans, run `npm run build:ar` on macOS with `usdcat`, `usdzip` and `usdchecker` installed. Commit the generated models and QR codes in `public/art/ar` with the site. The deployment uses those files directly.
 

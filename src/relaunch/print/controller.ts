@@ -31,7 +31,7 @@ function mount(room:HTMLElement) {
   const entry=room.dataset.viewerEntry
   const initial=Number(entry ?? new URL(location.href).searchParams.get('print'))-1
   let index=choices[initial]?initial:0
-  const previewWall=wallPreview(proof,()=>choices[index])
+  const previewWall=wallPreview(proof,()=>choices[index],paint)
   let staticOnly=false
   const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
   let tiltX=0,tiltY=0
@@ -68,7 +68,7 @@ function mount(room:HTMLElement) {
   function select(i:number,navigate=true) {
     const choice=choices[i]
     index=i
-    previewWall.update(frameButton.dataset.framed==='true',staticOnly)
+    previewWall.update(staticOnly)
     for(const a of choices){
       if (a===choice) a.setAttribute('aria-current','true')
       else a.removeAttribute('aria-current')
@@ -173,10 +173,13 @@ function mount(room:HTMLElement) {
     proof.classList.remove('quiet')
     compare.hidden=canvas.hidden=tools.hidden=true
     staticOnly=true
-    previewWall.update(false,true)
+    previewWall.update(true)
   }
+  // The handoff panel shows the framed model without modifying the user's
+  // tabletop, orbit or zoom. Closing it restores the previous view.
+  const framing=()=>previewWall.showing?1:wall
   function fit(){
-    const scale=1-.235*wall
+    const scale=1-.235*framing()
     if(!modal.open)return scale
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w || !h)return scale
@@ -189,12 +192,14 @@ function mount(room:HTMLElement) {
     return scale*clamp(Math.min(areaWidth*1.33,areaHeight*1.11)/Math.min(w,h),.7,1.33)
   }
   function view(base=fit()):Camera{
-    const motion=(1-camera.front)*(1-.34*wall)/Math.sqrt(camera.zoom)
+    const pose=previewWall.showing?rest:camera
+    const frame=framing()
+    const motion=(1-pose.front)*(1-.34*frame)/Math.sqrt(pose.zoom)
     return {
-      ...camera,wall,
-      zoom:Math.min(5.5,base+camera.zoom-1),
-      yaw:clamp(camera.yaw+.08*wall+tiltX*motion*1.18,-.9,.9),
-      pitch:clamp(camera.pitch-.345*wall+tiltY*motion,-.64,1.01)
+      ...pose,wall:frame,
+      zoom:Math.min(5.5,base+pose.zoom-1),
+      yaw:clamp(pose.yaw+.08*frame+tiltX*motion*1.18,-.9,.9),
+      pitch:clamp(pose.pitch-.345*frame+tiltY*motion,-.64,1.01)
     }
   }
   let dragFrame=0
@@ -219,7 +224,7 @@ function mount(room:HTMLElement) {
       ready=true
       if(staticOnly){
         staticOnly=false
-        previewWall.update(frameButton.dataset.framed==='true')
+        previewWall.update()
       }
       tilt?.setEnabled(true)
       compare.hidden=tools.hidden=canvas.hidden=false
@@ -243,7 +248,7 @@ function mount(room:HTMLElement) {
   async function init(){
     try{
       const {renderer}=await import('./renderer')
-      engine=renderer(canvas,()=>{if(wall>0)paint()})
+      engine=renderer(canvas,()=>{if(framing()>0)paint()})
       if(engine)await loadPaper(index)
       else fallback()
     } catch { fallback() }
@@ -283,7 +288,6 @@ function mount(room:HTMLElement) {
   // independent of pan and zoom so an interrupted gesture never leaves half a frame.
   function setFramed(framed:boolean){
     frameButton.dataset.framed=String(framed)
-    previewWall.update(framed)
     const start=performance.now(),from=wall,to=Number(framed)
     cancelAnimationFrame(sceneFrame)
     const duration=820*Math.sqrt(Math.abs(to-from))

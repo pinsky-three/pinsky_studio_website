@@ -2,9 +2,14 @@
   display:flex;align-items:center;justify-content:center;gap:4px;min-width:46px;min-height:46px;
   font-size:13px;letter-spacing:-.01em;line-height:1.18
 }
+.wall-entry img{width:23px;height:23px;filter:brightness(0) invert(1)}
+.wall-entry::after{content:attr(aria-label)}
+.wall-entry:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.wall-entry:active{opacity:.66}
 .proof-tools .wall-entry{flex:1;flex-direction:column;min-height:66px;padding:6px 2px}
 .proof figcaption>.wall-entry{gap:8px}
 @media(hover:hover){
+  .wall-entry:hover img{filter:none}
   .wall-entry:hover{background:var(--paper);color:var(--ink);text-decoration:none}
 }
 @media(min-width:1050px) and (pointer:fine){

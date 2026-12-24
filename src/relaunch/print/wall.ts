@@ -22,12 +22,13 @@ function sceneIntent(model:string,viewer:string){
     'action=android.intent.action.VIEW;S.browser_fallback_url='+fallback+';end;'
 }
 
-export function wallPreview(proof:HTMLElement,selected:()=>HTMLAnchorElement){
+export function wallPreview(proof:HTMLElement,selected:()=>HTMLAnchorElement,refresh:()=>void){
   const template=document.querySelector<HTMLTemplateElement>('#wall-template')!
   const entry=proof.querySelector<HTMLAnchorElement>('.wall-entry')!
   const tools=proof.querySelector<HTMLElement>('.proof-tools')!
   const caption=proof.querySelector('figcaption')!
   const route=platform()
+  const native=route==='quick-look'||route==='scene-viewer'
   let panel:HTMLDialogElement|undefined
   const address=()=>selected().dataset.viewer!+'?wall=1'
 
@@ -42,11 +43,9 @@ export function wallPreview(proof:HTMLElement,selected:()=>HTMLAnchorElement){
     }
     let pending=0
     const choice=selected()
-    const viewer=choice.dataset.viewer!
     const asset=choice.dataset.model!
     const sheet=template.content.firstElementChild!.cloneNode(true) as HTMLDialogElement
     const get=<T extends HTMLElement>(selector:string)=>sheet.querySelector<T>(selector)!
-    const native=route==='quick-look'||route==='scene-viewer'
     const mode=unavailable?'unavailable':native?'native':route
     get('[data-route="'+mode+'"]').hidden=false
     get('#wall-art').textContent=choice.getAttribute('aria-label')
@@ -54,14 +53,9 @@ export function wallPreview(proof:HTMLElement,selected:()=>HTMLAnchorElement){
     if(mode==='desktop'){
       get<HTMLImageElement>('.wall-qr').src=asset+'-'+document.documentElement.lang.split('-')[0]+'.svg'
     }else if(mode==='native'){
-      const model=new URL(asset,viewer).href
       const launch=get<HTMLAnchorElement>('.wall-launch')
-      if(route==='quick-look'){
-        launch.rel='ar'
-        launch.href=model+'.usdz#allowsContentScaling=0&canonicalWebPageURL='+encodeURIComponent(address())
-      }else{
-        launch.href=sceneIntent(model+'.glb',viewer)
-      }
+      launch.rel=entry.rel
+      launch.href=entry.href
       launch.addEventListener('click',()=>{
         // The link remains a normal browser action. If a WebView ignores it,
         // keep the user in the viewer with a copyable link to try externally.
@@ -112,6 +106,7 @@ export function wallPreview(proof:HTMLElement,selected:()=>HTMLAnchorElement){
       if(panel===sheet){
         panel=undefined
         syncAddress(false)
+        refresh()
       }
     },{once:true})
     // Keep the dialog inside the fullscreen element on phones.
@@ -121,21 +116,37 @@ export function wallPreview(proof:HTMLElement,selected:()=>HTMLAnchorElement){
     fitPanel()
     size.observe(sheet)
     syncAddress(true)
+    refresh()
   }
 
-  entry.addEventListener('click',event=>{
-    if(typeof HTMLDialogElement==='undefined'||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
-    event.preventDefault()
-    open()
-  })
+  // Keep the user's tap on the native link so Safari and Android can launch
+  // AR directly. Other browsers get the QR code or the external-browser guide.
+  if(route==='quick-look')entry.rel='ar'
+  if(!native && typeof HTMLDialogElement!=='undefined'){
+    entry.setAttribute('aria-haspopup','dialog')
+    entry.addEventListener('click',event=>{
+      if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+      event.preventDefault()
+      open()
+    })
+  }
   return {
     open,
+    get showing(){return !!panel?.open},
     close(){panel?.close()},
-    update(framed:boolean,staticOnly=false){
-      entry.href=address()
+    update(staticOnly=false){
+      const choice=selected()
+      const viewer=choice.dataset.viewer!
+      const model=new URL(choice.dataset.model!,viewer).href
+      if(route==='quick-look'){
+        entry.href=model+'.usdz#allowsContentScaling=0&canonicalWebPageURL='+encodeURIComponent(address())
+      }else if(route==='scene-viewer'){
+        entry.href=sceneIntent(model+'.glb',viewer)
+      }else{
+        entry.href=address()
+      }
       if(staticOnly)caption.append(entry)
       else if(entry.parentElement!==tools)tools.insertBefore(entry,tools.lastElementChild)
-      entry.hidden=!(framed || staticOnly)
     }
   }
 }
