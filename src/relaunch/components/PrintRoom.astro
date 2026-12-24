@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro'
 import {home,mail,text,type Language} from '../catalog'
 import type {gridSeries} from '../print/series'
 import {preview} from '../previews'
@@ -39,11 +40,17 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
       <figcaption>
         <div class="proof-tools" hidden>
           <span class="proof-hint" data-move={t('Arrastra para recorrer','Drag to pan')}>{drag}</span>
-          <button class="proof-detail" aria-pressed="false">{t('Detalle','Detail')}</button>
+          <button class="proof-tilt" hidden type="button" aria-pressed="false"
+            data-stop={t('Detener','Stop')}
+            data-denied={t('No hay permiso para usar el movimiento. Amplía la vista para girar con el dedo.','Motion permission denied. Expand the view to rotate by touch.')}
+            data-unavailable={t('Movimiento no disponible. Amplía la vista para girar con el dedo.','Motion unavailable. Expand the view to rotate by touch.')}>
+            <Icon name="tilt"/><span>{t('Inclinar','Tilt')}</span>
+          </button>
+          <button class="proof-detail" aria-pressed="false"><Icon name="zoom"/>{t('Detalle','Detail')}</button>
           <label>{t('Luz','Light')} <input name="sun" type="range" min="-20" max="315" value="72" /></label>
-          <button class="proof-reset" title={reset} aria-label={reset}>↺</button>
+          <button class="proof-reset" title={reset} aria-label={reset}><Icon name="reset"/></button>
         </div>
-        <a class="flat-art" href={'/art/'+first.file} target="_blank" rel="noopener">{t('Ver dibujo','View drawing')} ↗</a>
+        <span class="motion-status" role="status"></span>
       </figcaption>
     </figure>
   </div>
@@ -51,8 +58,8 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
     <div class="print-index">
       <h2 id="print-name" aria-live="polite" aria-atomic="true">{first.label}</h2>
       <div hidden class="print-nav">
-        <button aria-label={t('Anterior','Previous')}>←</button>
-        <button aria-label={t('Siguiente','Next')}>→</button>
+        <button aria-label={t('Anterior','Previous')}><Icon name="prev"/></button>
+        <button aria-label={t('Siguiente','Next')}><Icon name="next"/></button>
       </div>
     </div>
     <div class="print-thumbs" data-enter>
@@ -64,11 +71,12 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
       ))}
     </div>
     <div class="proof-link">
-      <span>{t('Simulación 3D','3D simulation')}<span class="gesture" hidden> · {t('Gira con el dedo','Drag to rotate')}</span></span>
-      <a href="#test-print">{t('Ver prueba en papel','See the test print')} ↓</a>
+      <span>{t('Simulación 3D','3D simulation')}</span>
+      <a class="flat-art" href={'/art/'+first.file} target="_blank" rel="noopener">{t('Ver dibujo','View drawing')}</a>
+      <a href="#test-print">{t('Prueba en papel','Test print')}</a>
     </div>
     <div class="print-actions">
-      <a class="action" data-buy href={first.order}>{t('Pedir esta impresión','Order this print')} <span>↗</span></a>
+      <a class="action" data-buy href={first.order}>{t('Pedir esta impresión','Order this print')} <Icon name="mail"/></a>
       <button class="print-share" data-copied={t('Enlace copiado','Link copied')} aria-live="polite" hidden>{t('Copiar enlace','Copy link')}</button>
     </div>
     <input class="print-url" name="link" type="url" autocomplete="off" aria-label={t('Enlace a la impresión','Print link')} readonly hidden />
@@ -92,11 +100,11 @@ const reset=t('Restablecer vista y luz','Reset view and lighting')
         <img src="/art/grid-test-print.webp" width="1170" height="2080" loading="lazy" alt={t('Fotografía de la impresión roja y negra sobre papel de algodón en una mesa de piedra.', 'Photograph of the red and black print on cotton paper on a stone tabletop.')} />
       </a>
       <figcaption>{t('Fotografía de la prueba en papel','Photograph of the test print')}
-        <button class="compare-print" hidden>{t('Comparar en 3D','Compare in 3D')} ↑</button>
+        <button class="compare-print" hidden>{t('Comparar en 3D','Compare in 3D')}</button>
       </figcaption>
     </figure>
     <p class="print-note">{t('La vista 3D es una simulación. El color, la textura y los márgenes pueden variar en la impresión final.','The 3D view is a simulation. Colour, texture and margins may vary in the final print.')}</p>
-    <a class="more" href={home(lang)+'#work'}>← {t('Volver a la obra','Back to work')}</a>
+    <a class="more" href={home(lang)+'#work'}><Icon name="prev"/> {t('Volver a la obra','Back to work')}</a>
   </article>
   <dialog aria-label={t('Vista de la impresión','Print view')}></dialog>
 </main>

@@ -1,50 +1,73 @@
 ---
+import Icon from './Icon.astro'
 import {projects,sheets,text,home,github,mail,type Language} from '../catalog'
 import Cover from './Cover.astro'
+import '../home.css'
 import { preview, poster } from '../previews'
 interface Props {lang:Language}
 const {lang}=Astro.props
 const t=text(lang)
 const [hilbert,cyclic,tile,deform,llm,grid]=projects(lang)
-const features=[cyclic,tile,deform,llm,hilbert]
+const features=[cyclic,tile,llm,hilbert]
 const base=home(lang)
-const videoPoster=await poster(cyclic.images[0].file)
+const gridURL=base+'work/'+grid.id+'/'
+const printThumbs=await Promise.all(grid.images.map(async image=>({...image,srcset:await preview(image.file)})))
+const studies=await Promise.all(deform.images.map(async image=>({...image,srcset:await preview(image.file)})))
 ---
 <main id="main">
   <Cover lang={lang} work={hilbert} />
   <section id="work" class="selection">
     <div class="pair" data-enter>
       <h2>{t('Obra seleccionada','Selected work')}</h2>
-      <a href="#paper">{t('Obra en papel','Works on paper')} ↓</a>
+      <a href="#paper">{t('Dibujos con plóter','Plotter drawings')}</a>
     </div>
     <article class="grid-feature" data-enter>
-      <a class="preview" href={base+'work/grid-deformations/'}>
+      <a class="preview" href={gridURL}>
         <img src="/art/proof-1.webp" alt={t('Vista 3D de una impresión azul y naranja sobre papel de algodón','3D preview of the blue and orange print on cotton paper')} width="1280" height="1280" loading="lazy" />
       </a>
       <div>
-        <h3 translate="no"><a href={base+'work/grid-deformations/'}>{grid.title} ↗</a></h3>
+        <h3 translate="no"><a href={gridURL}>{grid.title}</a></h3>
         <p>{grid.line}</p>
-        <a class="more" href={base+'work/grid-deformations/'}>{t('Ver las cuatro impresiones en 3D','Explore all four prints in 3D')} ↗</a>
+        <div class="grid-options">
+          {printThumbs.map((image,i)=>
+            <a href={gridURL+'?print='+(i+1)} aria-label={t('Ver impresión ','View print ')+(i+1)+' · '+image.name}>
+              <img src={'/art/'+image.file} srcset={image.srcset} sizes="(max-width:720px) 21vw, 110px" alt={image.alt} width="1080" height="1350" loading="lazy" />
+            </a>
+          )}
+        </div>
+        <a class="more" href={gridURL}>{t('Ver las impresiones en 3D','See the prints in 3D')}</a>
       </div>
     </article>
     <div class="works">
-      {features.map(async (work,i)=>{
+      {features.map(async work=>{
         const image=work.images[work===hilbert?8:0]
         const href=base+'work/'+work.id+'/'
-        return <article id={work.id} class={'piece '+work.id} data-enter>
-          <h3><a href={href} translate="no">{work.title} ↗</a> <span>2024</span></h3>
-          {work===cyclic ?
-            <video width="512" height="512" playsinline muted loop controls preload="none" poster={videoPoster} src={'/art/'+work.video} aria-label={image.alt} />
+        return <article id={work.id} class="piece" data-enter>
+          {work.video ?
+            <div class="film">
+              <video width="720" height="720" playsinline muted loop controls preload="none" poster={await poster(image.file)} src={'/art/'+work.video} aria-label={image.alt} />
+              <button hidden type="button" aria-label={t('Reproducir ','Play ')+work.title} data-pause={t('Pausar ','Pause ')+work.title}>
+                <Icon name="play"/><Icon name="pause"/>
+              </button>
+            </div>
           : <a class="preview" href={href}>
               <img src={'/art/'+image.file} alt={image.alt} srcset={await preview(image.file)}
-                sizes={work===deform?'(max-width:720px) 94vw, 65vw':'(max-width:720px) 88vw, 40vw'}
-                width={work===llm?720:1440} height={work===deform?1800:work===tile?1435:work===llm?720:1440} loading="lazy" />
+                sizes="(max-width:720px) 94vw, 47vw" width="1440" height={work===tile?1435:1440} loading="lazy" />
             </a>}
+          <h3><a href={href} translate="no">{work.title}</a> <span>2024</span></h3>
           <p>{work.line}</p>
-          {i===0 && <a class="more" href={href}>{t('Ver la pieza y el código','View the work and code')} ↗</a>}
         </article>
       })}
-      <p class="aside" data-enter>{t('Primero cambia una celda. Luego se mueve el dibujo entero.','First a cell changes. Then the whole drawing moves.')}</p>
+      <article class="piece sequence" id={deform.id} data-enter>
+        <a class="preview" href={base+'work/'+deform.id+'/'}>
+          {studies.map(image=>
+            <img src={'/art/'+image.file} srcset={image.srcset} sizes="(max-width:720px) 45vw, 23vw"
+              width="1440" height="1800" alt={image.alt} loading="lazy" />
+          )}
+        </a>
+        <h3><a href={base+'work/'+deform.id+'/'} translate="no">{deform.title}</a> <span>2024</span></h3>
+        <p>{deform.line}</p>
+      </article>
     </div>
   </section>
   <section id="paper" class="paper">
@@ -52,15 +75,15 @@ const videoPoster=await poster(cyclic.images[0].file)
       <h2 translate="no">Conformal Twist Mapping</h2>
       <p>{t('En 2025 tracé estos tres dibujos con un plóter y tinta pigmentada de archivo. Cada hoja de papel de 290 g mide 50 × 50 cm.', 'I made these three drawings in 2025 with a pen plotter and archival pigment ink. Each sheet of 290 g paper measures 50 × 50 cm.')}</p>
       <div class="sheet-links">
-        {sheets(lang).map(w=><a href={base+'p/'+w.id+'/'}>{t('Ficha de obra','Work record')} ({w.number}) <span aria-hidden="true">↗</span></a>)}
+        {sheets(lang).map(w=><a href={base+'p/'+w.id+'/'}>{t('Ficha de obra','Work record')} ({w.number}) <Icon name="next"/></a>)}
       </div>
       <a class="paper-inquiry" href={mail('Conformal Twist Mapping / '+t('Fotos y disponibilidad','Photos and availability'))}>
-        {t('Consultar fotos y disponibilidad', 'Ask for photos and availability')} ↗
+        {t('Consultar fotos y disponibilidad', 'Ask for photos and availability')}
       </a>
     </div>
     <figure data-enter>
       <img src="/art/axioms.svg" alt={t('Ensayo de líneas blancas trazadas por el motor Axioms','White line study drawn by the Axioms engine')} width="1800" height="1800" loading="lazy"/>
-      <figcaption>{t('Estudio de proceso realizado con','Process study made with')} <a href={github+'axioms'}>Axioms ↗</a></figcaption>
+      <figcaption>{t('Estudio de proceso realizado con','Process study made with')} <a href={github+'axioms'}>Axioms</a></figcaption>
     </figure>
   </section>
   <section id="artist" class="artist">
@@ -71,25 +94,43 @@ const videoPoster=await poster(cyclic.images[0].file)
     </div>
     <h3 data-enter>{t('Herramientas','Tools')}</h3>
     <div class="tools" data-enter>
-      <a href={github+'calab'}>Calab ↗ <span>{t('Autómatas celulares','Cellular automata')}</span></a>
-      <a href={github+'axioms'}>Axioms ↗ <span>{t('Del código al plóter','Code to plotter')}</span></a>
-      <a href={github+'monotiling'}>Monotiling ↗ <span>{t('Teselaciones','Tiling')}</span></a>
-      <a href={github+'llmca'}>LLMCA ↗ <span>{t('Celdas con memoria','Cells with memory')}</span></a>
+      <a href={github+'calab'}>Calab <span>{t('Autómatas celulares','Cellular automata')}</span></a>
+      <a href={github+'axioms'}>Axioms <span>{t('Del código al plóter','Code to plotter')}</span></a>
+      <a href={github+'monotiling'}>Monotiling <span>{t('Teselaciones','Tiling')}</span></a>
+      <a href={github+'llmca'}>LLMCA <span>{t('Celdas con memoria','Cells with memory')}</span></a>
     </div>
   </section>
 </main>
 <script>
-  const film=document.querySelector<HTMLVideoElement>('#cyclic video')!
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  if('IntersectionObserver' in window && !reduce.matches && !(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData){
-    let started=false
-    const observer=new IntersectionObserver(([entry])=>{
-      if(entry.isIntersecting && !started && !reduce.matches) {
-        started=true
-        film.play().catch(()=>{})
-      } else if (!entry.isIntersecting && !film.paused) film.pause()
-    },{threshold:0.15})
-    observer.observe(film)
-    reduce.addEventListener('change',()=>{if(reduce.matches) film.pause()})
+  const saveData=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData
+  for(const film of document.querySelectorAll<HTMLVideoElement>('.works video')){
+    const toggle=film.parentElement!.querySelector('button')!
+    const play=toggle.getAttribute('aria-label')!
+    const sync=()=>{
+      toggle.classList.toggle('playing',!film.paused)
+      toggle.setAttribute('aria-label',film.paused?play:toggle.dataset.pause!)
+    }
+    let manualPause=false
+    function change(){
+      manualPause=!film.paused
+      if(manualPause)film.pause()
+      else film.play().catch(sync)
+    }
+    film.addEventListener('play',sync)
+    film.addEventListener('pause',sync)
+    film.addEventListener('click',change)
+    toggle.addEventListener('click',change)
+    toggle.hidden=false
+    film.controls=false
+    if('IntersectionObserver' in window){
+      const observer=new IntersectionObserver(([entry])=>{
+        if(entry.intersectionRatio>=.25) {
+          if(!manualPause && !reduce.matches && !saveData)film.play().catch(sync)
+        } else film.pause()
+      },{threshold:.25})
+      observer.observe(film)
+      reduce.addEventListener('change',()=>{if(reduce.matches)film.pause()})
+    }
   }
 </script>

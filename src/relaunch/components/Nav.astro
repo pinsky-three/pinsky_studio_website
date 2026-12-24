@@ -6,6 +6,7 @@ const alt=lang==='es'?'en':'es'
 const t=text(lang)
 ---
 <nav aria-label={t('Principal','Main')}>
+  {!path && <a class="brand" href={home(lang)} aria-label={t('Pinsky Three · Inicio','Pinsky Three · Home')}><img src="/pinsky_logo_black.svg" width="74" height="29" alt="" /></a>}
   {path && <a class="back" href={home(lang)} translate="no">pinsky three</a>}
   <a href={home(lang)+'#work'}>{t('Obra','Work')}</a>
   <a class="artist-link" href={home(lang)+'#artist'}>{t('Artista','Artist')}</a>

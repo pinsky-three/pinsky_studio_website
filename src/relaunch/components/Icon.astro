@@ -1,0 +1,20 @@
+---
+const strokes={
+  play:'M7 4.5 19 12 7 19.5z',
+  pause:'M8 5v14M16 5v14',
+  prev:'M15 5 8 12l7 7',
+  next:'m9 5 7 7-7 7',
+  down:'M5 9l7 7 7-7',
+  reset:'M4 5v6h6 M4 11a8 8 0 1 1 1.6 6',
+  zoom:'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M15 15l5 5M8 10.5h5',
+  tilt:'M10 2.8 19 5l-4 16-9-2.2zM3 6a9 9 0 0 0-1 6M21 18a9 9 0 0 0 1-6',
+  mail:'M2.5 5.5h19v13h-19z M3 6l9 7 9-7'
+}
+interface Props {name:keyof typeof strokes}
+const {name}=Astro.props
+---
+<svg class="glyph" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <path d={strokes[name]}/>
+  {name==='zoom' && <path d="M10.5 8v5"/>}
+</svg>

@@ -124,3 +124,16 @@ for (const lang of ['/', '/en/']) {
   })
 }
 console.log('Verified four print choices, links and email drafts in each language.')
+
+// Some system fonts render Unicode navigation arrows as coloured emoji.
+for(const file of canonicalPages){
+  const body=read('/'+file).split('<body')[1].replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'')
+  assert.doesNotMatch(body,/[\u2190-\u2199\u21ba]/u, file+' navigation should use SVG')
+}
+for(const prefix of ['/', '/en/']){
+  const page=read(prefix+'index.html')
+  for(let n=1;n<=4;n++){
+    assert.ok(page.includes('href="'+prefix+'work/grid-deformations/?print='+n+'"'))
+    assert.ok(page.includes('/art/deformations-'+n+'.jpg'))
+  }
+}

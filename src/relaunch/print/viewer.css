@@ -15,26 +15,30 @@
 .proof-stage canvas{cursor:grab;touch-action:pan-y pinch-zoom}
 .proof-stage canvas:active{cursor:grabbing}
 .proof-stage canvas:focus-visible{outline-color:var(--ink);outline-offset:-5px}
-.proof-stage canvas.macro,dialog .proof-stage canvas{touch-action:none}
-.proof-expand{position:absolute;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;color:white;background:#10100f9c;border-radius:50%}
+dialog .proof-stage canvas{touch-action:none}
+.proof-expand{position:absolute;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;color:white;background:#10100f9c;border-radius:2px}
 .proof-expand:hover{background:var(--ink)}
 .print-view .proof-expand path+path,dialog .proof-expand path:first-child{display:none}
 .proof-stage:has(canvas[hidden]){background:var(--ink)}
 .proof figcaption,.proof-tools,.proof-tools label,.print-index,.print-actions,.print-nav{display:flex;align-items:center}
 .proof figcaption,.proof-tools,.print-index,.print-actions{justify-content:space-between}
-.proof figcaption{font-size:clamp(14px,1.14vw,18px);gap:1.25em;min-height:56px}
+.proof figcaption{font-size:clamp(14px,1.14vw,18px);flex-wrap:wrap;min-height:56px}
 .proof-tools{flex:1;gap:1em}
 .proof-hint{color:var(--grey)}
 .proof-tools label{gap:.55em}
 .proof-tools input{accent-color:var(--paper);width:clamp(66px,7vw,160px);height:44px;margin:0;cursor:ew-resize}
 .proof-detail,.proof-reset,.flat-art,.print-nav button,.print-share{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-.proof-reset,.print-nav button{width:44px;font-size:24px}
-.proof-detail::before{content:"+";font-size:19px;margin-right:.24em}
-.proof-detail[aria-pressed=true]::before{content:"−"}
+.proof-reset,.print-nav button{width:44px}
+.proof-detail,.proof-tilt{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.proof-detail[aria-pressed=true] .glyph path+path{display:none}
+.proof-tilt[aria-pressed=true] span{text-decoration:underline;text-underline-offset:4px}
+.proof-tilt[aria-busy=true]{opacity:.68}
+.motion-status:not(:empty){flex-basis:100%;padding-bottom:.6em;color:var(--grey)}
+.proof-link a{text-decoration:underline}
 .print-room dialog{margin:auto;padding:var(--pad);border:none;background:var(--ink);color:var(--paper);width:100%;max-width:100%;max-height:100dvh}
 .print-room dialog::backdrop{background:var(--ink)}
 body:has(.print-room dialog[open]){overflow:hidden}
-dialog .proof-stage{height:calc(100dvh - var(--pad) * 2 - 58px);min-height:0}
+dialog .proof-stage{aspect-ratio:auto;width:100%;height:calc(100dvh - var(--pad) * 2 - 58px);min-height:0}
 dialog .proof figcaption{max-width:860px;margin:auto}
 .print-selection{grid-area:selection;margin:clamp(22px,3vw,70px) 0 0}
 .print-index{margin-bottom:14px;min-height:44px}
@@ -43,7 +47,7 @@ dialog .proof figcaption{max-width:860px;margin:auto}
 .print-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,1.2vw,26px)}
 .print-thumbs a[aria-current]{outline:1px solid white;outline-offset:5px}
 .print-thumbs a:focus-visible{outline:3px solid white;outline-offset:4px}
-.print-thumbs a:hover{transform:translateY(-3px)}
+.print-thumbs a:hover{opacity:.85}
 .print-actions{gap:12px;flex-wrap:wrap;margin:clamp(26px,3vw,56px) 0 14px}
 .print-share{font-size:16px;text-decoration:underline;text-underline-offset:4px}
 .print-url{width:100%;font:inherit;margin-bottom:1em}
@@ -63,18 +67,18 @@ dialog .proof figcaption{max-width:860px;margin:auto}
   .print-heading h1{font-size:min(10.3vw,64px);line-height:1.02}
   .print-heading p{margin-top:8px;font-size:14px}
   .print-view{position:static}
-  .proof-stage{height:auto;aspect-ratio:1;min-height:0}
-  .proof figcaption{min-height:48px;gap:9px}
+  .print-view .proof-stage{height:auto;aspect-ratio:1;min-height:0}
+  .proof figcaption{min-height:48px}
   .proof-tools{gap:4px}
   .proof-expand{right:7px;top:7px}
-  .proof-reset{font-size:22px}
+  .proof-tools{min-width:100%}
   .proof-tools label{gap:5px}
   .proof-tools input{width:clamp(58px,18vw,110px)}
   .print-selection{margin-top:3px}
   .print-index{margin:0 0 9px}
   .print-thumbs{gap:14px}
   .print-heading p span:first-child{margin-inline:4px}
-  .print-actions{margin:27px 0 10px}
+  .print-actions{margin-bottom:10px;gap:6px}
   .print-share,.print-selection .action{font-size:15px}
   .print-selection .action{padding:0 17px;gap:12px}
 }
@@ -82,7 +86,10 @@ dialog .proof figcaption{max-width:860px;margin:auto}
   .proof figcaption,.print-heading p{font-size:12.5px}
   .print-share,.print-selection .action{font-size:14px}
   .print-selection .action{gap:5px;padding:0 13px}
-  .proof-reset{width:36px}
+  .proof-tools input{width:54px}
+  .proof-tools{gap:1px}
+  .proof-tools button{gap:3px}
+  .proof-link{gap:6px}
 }
 .proof-link{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--grey);font-size:15px;margin-top:13px}
 .proof-link a{display:inline-flex;align-items:center;min-height:44px;color:var(--paper)}
@@ -96,7 +103,6 @@ dialog .proof figcaption{max-width:860px;margin:auto}
 .print-details{display:grid;grid-template-columns:1fr 1fr;gap:var(--pad);margin:1.25em 0 2em}
 .print-details img{transition:opacity .2s}
 .print-details a:hover img{opacity:.85}
-.proof-link .gesture{display:none}
 @media (min-width:801px) and (max-width:1040px){
  .print-heading p span:first-child{display:none}
  .print-heading p span:last-child{display:block}
@@ -106,13 +112,11 @@ dialog .proof figcaption{max-width:860px;margin:auto}
  .print-index h2{font-size:16px}
 }
 @media (min-width:375px) and (max-width:800px){
- .proof-link .gesture{display:inline}
  .proof-link{letter-spacing:-.035em}
 }
-@media (prefers-reduced-motion:reduce){.print-thumbs a:hover{transform:none}}
+
 @media(max-width:800px){
-  .proof-link{margin-top:6px;font-size:14px}
+  .proof-link{margin-top:6px;font-size:clamp(12px,3.6vw,15px)}
   .print-selection .print-actions{margin-top:5px}
   .print-photo figcaption{font-size:14px}
-  .print-actions{gap:6px}
 }

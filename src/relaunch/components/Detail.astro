@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro'
 import {text,home,github,mail,projects,sheets,type Language,type Project,type Sheet} from '../catalog'
 interface Props {lang:Language; item:Project|Sheet}
 const {lang,item}=Astro.props
@@ -17,9 +18,9 @@ const next=all[(all.findIndex(w=>w.id===item.id)+1)%all.length]
       <p>{study ? item.note : item.description}</p>
       {study && <code translate="no">{item.signature}</code>}
       <div class="detail-links">
-        <a class="action" href={mail(item.title)}>{t('Consultar por esta obra','Enquire about this work')} ↗</a>
-        {study && item.repo && <a href={github+item.repo}>{t('Ver código','View code')} ↗</a>}
-        {study && <a href={'https://www.instagram.com/p/'+item.shortcode+'/'}>{t('Publicación original','Original post')} ↗</a>}
+        <a class="action" href={mail(item.title)}><Icon name="mail"/> {t('Consultar por esta obra','Enquire about this work')}</a>
+        {study && item.repo && <a href={github+item.repo}>{t('Ver código','View code')}</a>}
+        {study && <a href={'https://www.instagram.com/p/'+item.shortcode+'/'}>{t('Publicación original','Original post')}</a>}
       </div>
     </div>
     <div class="images">
@@ -30,13 +31,13 @@ const next=all[(all.findIndex(w=>w.id===item.id)+1)%all.length]
             <img src={'/art/'+image.file} width="1440" height={item.id==='deformations'?1800:item.id==='monotile'?1435:1440} alt={image.alt} loading={i===0?'eager':'lazy'}/>
           </a>)
         : <figure>
-            <figcaption>{t('Ejemplo del proceso con Axioms. Para ver una fotografía de la obra,','Axioms process example. For a photograph of the work,')} <a href={mail(item.title+' / '+t('Fotografía','Photograph'))}>{t('escríbeme','email me')} ↗</a></figcaption>
+            <figcaption>{t('Ejemplo del proceso con Axioms. Para ver una fotografía de la obra,','Axioms process example. For a photograph of the work,')} <a href={mail(item.title+' / '+t('Fotografía','Photograph'))}>{t('escríbeme','email me')}</a></figcaption>
             <img src="/art/axioms.svg" width="1800" height="1800" alt={t('Estudio digital del trazado de líneas','Digital line plotting study')}/>
           </figure>}
     </div>
   </div>
   <div class="pair more-work">
-    <a href={base+(study?'#work':'#paper')}>← {t('Volver a la selección','Back to selection')}</a>
-    <a href={base+(study?'work/':'p/')+next.id+'/'}>{next.title} →</a>
+    <a href={base+(study?'#work':'#paper')}><Icon name="prev"/> {t('Volver a la selección','Back to selection')}</a>
+    <a href={base+(study?'work/':'p/')+next.id+'/'}>{next.title} <Icon name="next"/></a>
   </div>
 </main>

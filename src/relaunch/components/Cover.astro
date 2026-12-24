@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro'
 import {text,home,type Project,type Language} from '../catalog'
 import Nav from './Nav.astro'
 import { preview } from '../previews'
@@ -9,24 +10,27 @@ const drawings=await Promise.all(work.images.map(async image=>({...image, srcset
 ---
 <div class="cover">
   <Nav lang={lang} path="" />
+  <h1 translate="no">pinsky three</h1>
   <figure class="sheet" aria-label="Hilbert Evolution" data-drawings={JSON.stringify(drawings)}>
     <a class="drawing" href={home(lang)+'work/hilbert/'}>
-      <img src={'/art/'+work.images[0].file} srcset={drawings[0].srcset} sizes="(max-width:720px) 100vw, 55vw" width="1440" height="1440" alt={work.images[0].alt} fetchpriority="high"/>
+      <img src={'/art/'+work.images[0].file} srcset={drawings[0].srcset} sizes="(max-width:720px) 94vw, 50vw" width="1440" height="1440" alt={work.images[0].alt} fetchpriority="high"/>
     </a>
     <figcaption>
-      <a href={home(lang)+'work/hilbert/'}>Hilbert Evolution ↗</a>
+      <a href={home(lang)+'work/hilbert/'}>Hilbert Evolution</a>
       <div class="controls" hidden>
-        <button type="button" aria-label={t('Dibujo anterior','Previous drawing')}>←</button>
+        <button type="button" aria-label={t('Dibujo anterior','Previous drawing')}><Icon name="prev"/></button>
         <span aria-live="polite" aria-atomic="true">1 / {work.images.length}</span>
-        <button type="button" aria-label={t('Dibujo siguiente','Next drawing')}>→</button>
+        <button type="button" aria-label={t('Dibujo siguiente','Next drawing')}><Icon name="next"/></button>
       </div>
     </figcaption>
   </figure>
   <div class="intro">
     <p>{t('Soy Bregy Malpartida, artista computacional en Lima. Dibujo a mano, con código y con un plóter.','I’m Bregy Malpartida, a computational artist in Lima. I draw by hand, with code and with a pen plotter.')}</p>
-    <a href="#work" class="action">{t('Ver obra','View work')} <span aria-hidden="true">↓</span></a>
+    <div class="intro-links">
+      <a href="#work" class="work-link">{t('Ver obra','View work')} <Icon name="down"/></a>
+      <a href={home(lang)+'work/grid-deformations/'}>{t('Impresiones','Prints')}</a>
+    </div>
   </div>
-  <h1 translate="no"><span>pinsky three</span><span aria-hidden="true" class="mask"></span></h1>
 </div>
 <script>
   const figure = document.querySelector<HTMLElement>('[data-drawings]')!

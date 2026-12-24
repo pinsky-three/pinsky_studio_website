@@ -1,3 +1,4 @@
+import {setupTilt} from './tilt'
 import type {Camera,renderer} from './renderer'
 
 const room = document.querySelector<HTMLElement>('.print-room')
@@ -13,7 +14,7 @@ function mount(room:HTMLElement) {
   const link=get<HTMLInputElement>('.print-url'), expand=get('button.proof-expand')
   const tools=get('.proof-tools'), detail=get('.proof-detail'), hint=get('.proof-hint')
   const sun=get<HTMLInputElement>('input[type=range]')
-  const compare=get('.compare-print'), gesture=get('.gesture')
+  const compare=get('.compare-print')
   const dragHint=hint.textContent, shareText=share.textContent
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const rest={yaw:.17,pitch:.40,sun:.72,zoom:1,x:0,y:0,front:0}
@@ -21,6 +22,13 @@ function mount(room:HTMLElement) {
   const params=new URL(location.href)
   const initial=Number(params.searchParams.get('print'))-1
   let index=choices[initial]?initial:0
+  const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
+  let tiltX=0,tiltY=0
+  const tilt=setupTilt(get<HTMLButtonElement>('.proof-tilt'),get('.motion-status'),get('.proof-stage'),(x,y,moving)=>{
+    tiltX=x
+    tiltY=y
+    paint(moving)
+  })
   let engine:ReturnType<typeof renderer>=null
   let version=0, pending=0, copyTimer=0, ready=false
 
@@ -107,10 +115,20 @@ function mount(room:HTMLElement) {
     ready=false
     engine=null
     cancelAnimationFrame(pending)
-    compare.hidden=gesture.hidden=canvas.hidden=tools.hidden=true
+    tilt?.stop()
+    compare.hidden=canvas.hidden=tools.hidden=true
   }
   function paint(moving=false){
-    if(ready)engine?.draw(camera,moving)
+    if(!ready || !engine)return
+    // The wider diagonal view fits a little closer in a tall, expanded viewer.
+    const fit=modal.open?clamp(canvas.clientHeight/canvas.clientWidth,1,1.18):1
+    const angle={
+      ...camera,
+      zoom:Math.max(fit,camera.zoom),
+      yaw:clamp(camera.yaw+tiltX*1.28,-.9,.9),
+      pitch:clamp(camera.pitch+tiltY,-.64,1.01)
+    }
+    engine.draw(angle,moving)
   }
   async function loadPaper(i:number){
     const ticket=++version
@@ -124,7 +142,6 @@ function mount(room:HTMLElement) {
       engine.setArt(art,i)
       ready=true
       compare.hidden=tools.hidden=canvas.hidden=false
-      gesture.hidden=canvas.classList.contains('macro')
       paint()
       canvas.style.visibility='visible'
     }catch{
@@ -161,7 +178,8 @@ function mount(room:HTMLElement) {
     const light=reset?rest.sun:Number(sun.value)/100
     sun.value=String(Math.round(light*100))
     canvas.classList.toggle('macro',enabled)
-    gesture.hidden=enabled
+    if(front)tilt?.stop()
+    else if(reset)tilt?.recenter()
     detail.setAttribute('aria-pressed',String(enabled))
     hint.textContent=enabled?hint.dataset.move!:dragHint
     if(front)animate({...rest,front:1,yaw:0,pitch:0})
@@ -182,7 +200,6 @@ function mount(room:HTMLElement) {
   })
   sun.addEventListener('change',()=>paint())
 
-  const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
   function move(dx:number,dy:number,moving=false){
     cancelAnimationFrame(pending)
     if(canvas.classList.contains('macro')){
@@ -195,19 +212,37 @@ function mount(room:HTMLElement) {
     }
     paint(moving)
   }
-  let pointer=-1,x=0,y=0
+  // Inline, the browser always owns vertical scroll and pinch zoom. Only
+  // commit a deliberate sideways gesture to the camera. The dialog is free orbit.
+  let pointer=-1,x=0,y=0,sideways=false,deciding=false
+  function release(){
+    if(pointer===-1)return
+    pointer=-1
+    paint()
+  }
   canvas.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0)return
+    if(!e.isPrimary){release();return}
+    if(e.button!==0)return
     x=e.clientX;y=e.clientY;pointer=e.pointerId
-    canvas.setPointerCapture(pointer)
+    sideways=deciding=e.pointerType==='touch'&&!modal.open
+    if(!deciding)canvas.setPointerCapture(pointer)
   })
   canvas.addEventListener('pointermove',e=>{
     if(pointer!==e.pointerId)return
+    const dx=e.clientX-x, dy=e.clientY-y
+    if(deciding){
+      if(Math.hypot(dx,dy)<12)return
+      if(Math.abs(dx)<1.7*Math.abs(dy)){release();return}
+      deciding=false
+      canvas.setPointerCapture(pointer)
+    }
     const scale=Math.min(canvas.clientWidth,canvas.clientHeight)
-    move((e.clientX-x)/scale,(e.clientY-y)/scale,true)
+    move(dx/scale,sideways?0:dy/scale,true)
     x=e.clientX;y=e.clientY
   })
-  canvas.addEventListener('lostpointercapture',()=>{pointer=-1;paint()})
+  for(const event of ['pointerup','pointercancel','lostpointercapture']){
+    canvas.addEventListener(event,release)
+  }
   canvas.addEventListener('keydown',e=>{
     switch(e.key){
       case 'ArrowLeft':move(-.075,0);break
